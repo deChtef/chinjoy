@@ -487,7 +487,7 @@ function matches(v){
   const words = S.q.toLowerCase().split(/\W+/).filter(w => w.length >= 4);
   if (!words.length) return true;
   const hay = (v.name + " " + v.zone + " " + v.type + " " + v.rules.filter(r => r[1]).map(r => r[0]).join(" ")).toLowerCase();
-  return words.some(w => hay.includes(w.replace(/ies$/, "")));
+  return words.some(w => hay.includes(w.replace(/(ies|y)$/, "")));
 }
 function venueList(){
   const list = S.venues.filter(matches).sort((a, b) => (score(b) ?? -1) - (score(a) ?? -1));
