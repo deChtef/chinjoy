@@ -410,7 +410,8 @@ function makeData(){
   };
 }
 /* Bonus points: assumptions, tune with real data. 1 point = 1 UZS off a future booking. */
-const PTS = {review:5000, photo:2000};
+const PTS = {review:5000, photo:2000}, REF_RATE = 0.05; // referral: 5% of the friend's stay, paid in points once they check in
+const FRIENDS = ["Aziz","Malika","Rustam","Dilnoza","Jasur"];
 const fmtPts = n => n.toLocaleString("en-US").replace(/,/g, " ");
 const ptsLine = `Earn <b>${fmtPts(PTS.review)}</b> bonus points for every verified review, <b>+${fmtPts(PTS.photo)}</b> more with an in-app photo`;
 function makeState(){
@@ -419,7 +420,7 @@ function makeState(){
     filter:"all", q:"Charvak weekend for family of 4", compare:["oromgohi","avenue","pine"],
     showHidden:{}, me:{name:"Nodira Karimova", visits:2, reports:2, points:2 * PTS.review},
     bookings:[], claims:[], visit:null, scanning:false, checkinVenue:null, lastReport:null,
-    usePts:false, termsTick:false, claimed:false, codeSent:false, codeError:"", promoted:false, closures:[], bookingErr:""
+    usePts:false, termsTick:false, referrals:[], copied:false, claimed:false, codeSent:false, codeError:"", promoted:false, closures:[], bookingErr:""
   });
 }
 let S = makeState();
@@ -539,7 +540,7 @@ function venueList(){
 }
 function T1(){
   return `<div class="pad stack" style="gap:12px">
-    <a class="pts-banner" href="#trips" aria-label="Your bonus points"><span class="star" aria-hidden="true">★</span><span><b>${cnt(S.me.points)} bonus points</b><small>${ptsLine}. Points are a demo assumption.</small></span></a>
+    <a class="pts-banner" href="#trips" aria-label="Your bonus points"><span class="star" aria-hidden="true">★</span><span><b>${cnt(S.me.points)} bonus points</b><small>${ptsLine}.</small><small>Invite a friend: get <b>${REF_RATE * 100}%</b> of their tour back in points.</small></span></a>
     <div class="search">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" type="search" value="${esc(S.q)}" aria-label="Search stays"></div>
     <div class="filters" role="group" aria-label="Filters">${FILTERS.map(([k,l]) => `<button type="button" data-act="filter" data-f="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join("")}</div>
     <div class="ticker"><span id="wx">${WX}</span><span>Road Tashkent → Charvak: <b>clear</b> · 3 visitor reports, 1 h ago (demo)</span></div>
@@ -748,12 +749,25 @@ function perksCard(me){
     <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">${PERKS.map(([n,t,d]) => `<li style="font-size:.86rem">${me.visits >= n ? "✓" : "🔒"} <b>${t}</b> <span class="muted">· ${n} visit${n > 1 ? "s" : ""}</span><br><span class="muted">${d}</span></li>`).join("")}</ul>
     <p class="note">Perks come from verified visits and a complete report. They never depend on whether your report is positive or negative, and venues cannot choose who gets them. Perk and point values are assumptions.</p></section>`;
 }
+function refLink(){ return location.origin + location.pathname + "?ref=NODIRA"; }
+function refCard(){
+  const link = refLink(), ex = Math.round(V("oromgohi").price.adv * REF_RATE), total = S.referrals.reduce((a, r) => a + r.pts, 0);
+  const share = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("Book a stay you can trust on ChinJoy. We both earn bonus points.");
+  return `<section class="card"><div class="between"><h2>Invite friends</h2>${chip("Demo","")}</div>
+    <p class="pts-box">★ <b>Get ${REF_RATE * 100}% back in points</b> when a friend you invite completes a tour. A ${uzs(V("oromgohi").price.adv)} stay earns you <b>${fmtPts(ex)}</b> points.</p>
+    <div class="row"><a class="btn sm primary" href="${share}" target="_blank" rel="noopener">Share in Telegram</a><button type="button" class="btn sm" data-act="copyRef">${S.copied ? "Copied ✓" : "Copy link"}</button></div>
+    <p class="mono" style="font-size:.74rem;word-break:break-all;color:var(--muted)">${esc(link)}</p>
+    ${S.referrals.length ? `<div><p class="eyebrow" style="margin-bottom:6px">Your referrals · ${cnt(total)} points earned</p>${S.referrals.map(r => `<p style="font-size:.86rem;display:flex;justify-content:space-between;gap:8px"><span>✓ <b>${r.friend}</b> <span class="muted">completed a tour at ${V(r.venue).name}</span></span><b style="color:var(--good)">+${fmtPts(r.pts)}</b></p>`).join("")}</div>` : `<p class="muted" style="font-size:.84rem">No referrals yet.</p>`}
+    <button type="button" class="btn sm" data-act="simFriend">Demo: a friend completes a tour</button>
+    <p class="note">Points arrive after your friend's verified check-in, so fake bookings pay nothing. The ${REF_RATE * 100}% rate and 1 point = 1 UZS are assumptions.</p></section>`;
+}
 function T9(){
   const me = S.me, level = me.visits >= 1;
   return `<div class="pad stack" style="gap:14px">
     <div class="card"><div class="between"><div><h1 style="font-size:1.1rem">${me.name}</h1><p class="muted" style="font-size:.82rem">Signed in with Telegram</p></div>${level ? chip("★ Verified reporter","accent") : chip("Visitor","")}</div>
       <div class="tiles"><div class="tile"><b>${me.visits}</b><small>Verified visits</small></div><div class="tile"><b>${me.reports}</b><small>Reports submitted</small></div><div class="tile"><b>${cnt(me.points)}</b><small>Bonus points</small></div></div></div>
     ${perksCard(me)}
+    ${refCard()}
     <section class="stack"><p class="eyebrow">Upcoming</p>
       ${S.bookings.length ? S.bookings.slice().reverse().map(b => { const v = V(b.venue); return `<div class="card"><div class="between"><h3>${v.name}</h3><span class="mono" style="font-size:.78rem">${b.ref}</span></div><p class="muted" style="font-size:.84rem">${b.dates} · deposit ${uzs(b.deposit)} · ${b.state}</p>
         <div class="row"><a class="btn sm" href="#checkin" data-act="setCheckin" data-id="${v.id}">Check in</a><a class="btn sm" href="#claim" data-act="setClaim" data-ref="${b.ref}">Report a broken promise</a></div></div>`; }).join("")
@@ -969,6 +983,9 @@ const ACT = {
   sendCode: () => { S.codeSent = true; render(); },
   ownerToday: a => { OV().today[a.dataset.k].venue = {v:a.dataset.v, tone:a.dataset.t, at:Date.now()}; render(); },
   appeal: a => { OV().reports[+a.dataset.i].appeal = true; render(); },
+  copyRef: () => { try { navigator.clipboard.writeText(refLink()); } catch(e){} S.copied = true; render(); setTimeout(() => { S.copied = false; if (location.hash === "#trips") render(); }, 1800); },
+  simFriend: () => { const v = V("oromgohi"), n = S.referrals.length, pts = Math.round(v.price.adv * REF_RATE);
+    S.referrals.push({friend:FRIENDS[n % FRIENDS.length], venue:v.id, pts}); S.me.points += pts; render(); },
   promo: () => { S.promoted = !S.promoted; render(); },
   reset: () => { S = makeState(); lastRoute = null; go("home"); }
 };
