@@ -4,10 +4,10 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=YOURUSER
-WorkingDirectory=/home/YOURUSER/chinjoy/bot
-EnvironmentFile=/home/YOURUSER/chinjoy/bot/.env
-ExecStart=/home/YOURUSER/chinjoy/bot/venv/bin/python chinjoy_bot.py
+User=dechtef
+WorkingDirectory=/home/dechtef/Chinjoy
+EnvironmentFile=/home/dechtef/Chinjoy/.env
+ExecStart=/home/dechtef/Chinjoy/.venv/bin/python bot.py
 Restart=always
 RestartSec=3
 
