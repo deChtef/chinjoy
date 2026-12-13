@@ -696,10 +696,10 @@ function T7(){
 function T8(){
   const lr = S.lastReport;
   if (!lr) return `<div class="pad stack"><div class="card flat"><p class="muted">Submit a report after check-in to see this screen.</p><a class="btn sm" href="#checkin">Go to check-in</a></div></div>`;
-  const v = V(lr.venue), level = S.me.visits >= 3;
+  const v = V(lr.venue), level = S.me.visits >= 1;
   return `<div class="pad stack" style="gap:14px">
     <div class="hero-ok"><div class="badge">✓</div><h1>Verified visit ✔</h1><p class="muted">Thank you, ${S.me.name.split(" ")[0]}. Your report is live.</p>
-      ${level ? chip("★ Verified reporter","accent") : chip(`${S.me.visits} of 3 visits to Verified reporter`,"accent")}</div>
+      ${level ? chip("★ Verified reporter","accent") : chip("1 verified visit to become a Verified reporter","accent")}</div>
     <div class="pts-box" style="text-align:center"><span style="font-size:1.6rem"><b>+${fmtPts(lr.earned)} bonus points</b></span><br>${fmtPts(PTS.review)} for your review${lr.photo ? ` + ${fmtPts(PTS.photo)} photo bonus` : ` · add a photo next time for +${fmtPts(PTS.photo)}`}<br><span class="muted">Balance: <b>${fmtPts(S.me.points)}</b> points</span></div>
     <section class="card"><h2>What your report changed</h2>
       <dl class="kv"><dt>Verified visits</dt><dd>${lr.visitsBefore} → ${v.visits}</dd><dt>Promises kept</dt><dd>${pct(lr.rateBefore)} → ${pct(promiseRate(v))}</dd><dt>Trust score</dt><dd>${lr.scoreBefore ?? "—"} → ${score(v) ?? "Not yet verified"}</dd></dl>
@@ -710,7 +710,7 @@ function T8(){
     <a class="btn primary block" href="#venue-${v.id}">See the venue page</a><a class="btn block" href="#trips">My trips</a></div>`;
 }
 
-const PERKS = [[3,"★ Verified reporter","Badge on your profile, plus early Today alerts from the bot"],[5,"5% off your next booking","At venues that join the perk programme. The venue pays, not ChinJoy"]];
+const PERKS = [[1,"★ Verified reporter + bonus points","From your very first verified visit: badge, early Today alerts, and 5 000 points per review"],[5,"5% off your next booking","At venues that join the perk programme. The venue pays, not ChinJoy"]];
 function perksCard(me){
   const next = PERKS.find(p => me.visits < p[0]), prev = PERKS.filter(p => me.visits >= p[0]).length ? PERKS.filter(p => me.visits >= p[0]).pop()[0] : 0;
   const pctDone = next ? Math.round((me.visits - prev) / (next[0] - prev) * 100) : 100;
@@ -718,11 +718,11 @@ function perksCard(me){
     <p class="pts-box">★ <b>${fmtPts(me.points)} bonus points</b><br>${ptsLine}.</p>
     <div class="bar good"><i style="width:${pctDone}%"></i></div>
     <p class="muted" style="font-size:.84rem">${next ? `${me.visits} of ${next[0]} verified visits to unlock: ${next[1]}` : "All perks unlocked"}</p>
-    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">${PERKS.map(([n,t,d]) => `<li style="font-size:.86rem">${me.visits >= n ? "✓" : "🔒"} <b>${t}</b> <span class="muted">· ${n} visits</span><br><span class="muted">${d}</span></li>`).join("")}</ul>
+    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">${PERKS.map(([n,t,d]) => `<li style="font-size:.86rem">${me.visits >= n ? "✓" : "🔒"} <b>${t}</b> <span class="muted">· ${n} visit${n > 1 ? "s" : ""}</span><br><span class="muted">${d}</span></li>`).join("")}</ul>
     <p class="note">Perks come from verified visits and a complete report. They never depend on whether your report is positive or negative, and venues cannot choose who gets them. Perk and point values are assumptions.</p></section>`;
 }
 function T9(){
-  const me = S.me, level = me.visits >= 3;
+  const me = S.me, level = me.visits >= 1;
   return `<div class="pad stack" style="gap:14px">
     <div class="card"><div class="between"><div><h1 style="font-size:1.1rem">${me.name}</h1><p class="muted" style="font-size:.82rem">Signed in with Telegram</p></div>${level ? chip("★ Verified reporter","accent") : chip("Visitor","")}</div>
       <div class="tiles"><div class="tile"><b>${me.visits}</b><small>Verified visits</small></div><div class="tile"><b>${me.reports}</b><small>Reports submitted</small></div><div class="tile"><b>${fmtPts(me.points)}</b><small>Bonus points</small></div></div></div>
