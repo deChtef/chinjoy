@@ -691,14 +691,26 @@ function T8(){
       <p class="eyebrow" style="margin-top:4px">Today card for the next family</p>
       <div>${["pool","crowd","price"].map(k => todayRow(v, k)).join("")}</div>
     </section>
+    ${perksCard(S.me)}
     <a class="btn primary block" href="#venue-${v.id}">See the venue page</a><a class="btn block" href="#trips">My trips</a></div>`;
 }
 
+const PERKS = [[3,"★ Verified reporter","Badge on your profile, plus early Today alerts from the bot"],[5,"5% off your next booking","At venues that join the perk programme. The venue pays, not ChinJoy"]];
+function perksCard(me){
+  const next = PERKS.find(p => me.visits < p[0]), prev = PERKS.filter(p => me.visits >= p[0]).length ? PERKS.filter(p => me.visits >= p[0]).pop()[0] : 0;
+  const pctDone = next ? Math.round((me.visits - prev) / (next[0] - prev) * 100) : 100;
+  return `<section class="card"><div class="between"><h2>Reporter perks</h2>${chip("Demo","")}</div>
+    <div class="bar good"><i style="width:${pctDone}%"></i></div>
+    <p class="muted" style="font-size:.84rem">${next ? `${me.visits} of ${next[0]} verified visits to unlock: ${next[1]}` : "All perks unlocked"}</p>
+    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">${PERKS.map(([n,t,d]) => `<li style="font-size:.86rem">${me.visits >= n ? "✓" : "🔒"} <b>${t}</b> <span class="muted">· ${n} visits</span><br><span class="muted">${d}</span></li>`).join("")}</ul>
+    <p class="note">Perks come from verified visits and a complete report. They never depend on whether your report is positive or negative, and venues cannot choose who gets them. Perk values are assumptions.</p></section>`;
+}
 function T9(){
   const me = S.me, level = me.visits >= 3;
   return `<div class="pad stack" style="gap:14px">
     <div class="card"><div class="between"><div><h1 style="font-size:1.1rem">${me.name}</h1><p class="muted" style="font-size:.82rem">Signed in with Telegram</p></div>${level ? chip("★ Verified reporter","accent") : chip("Visitor","")}</div>
       <div class="tiles"><div class="tile"><b>${me.visits}</b><small>Verified visits</small></div><div class="tile"><b>${me.reports}</b><small>Reports submitted</small></div></div></div>
+    ${perksCard(me)}
     <section class="stack"><p class="eyebrow">Upcoming</p>
       ${S.bookings.length ? S.bookings.slice().reverse().map(b => { const v = V(b.venue); return `<div class="card"><div class="between"><h3>${v.name}</h3><span class="mono" style="font-size:.78rem">${b.ref}</span></div><p class="muted" style="font-size:.84rem">${b.dates} · deposit ${uzs(b.deposit)} · ${b.state}</p>
         <div class="row"><a class="btn sm" href="#checkin" data-act="setCheckin" data-id="${v.id}">Check in</a><a class="btn sm" href="#claim" data-act="setClaim" data-ref="${b.ref}">Report a broken promise</a></div></div>`; }).join("")
