@@ -243,7 +243,7 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 .hero-ok .badge{width:84px;height:84px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center;font-size:2.4rem;font-weight:700}
 .hero-ok h1{font-size:1.25rem}
 .bubble{background:var(--surface-2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:.85rem}
-.bubble b{display:block;font-size:.72rem;color:var(--accent);margin-bottom:2px}
+.bubble>b:first-child{display:block;font-size:.72rem;color:var(--accent);margin-bottom:2px}
 .scanbox{aspect-ratio:1;max-width:220px;width:100%;align-self:center;border-radius:18px;border:2px dashed var(--accent);display:grid;place-items:center;position:relative;overflow:hidden;background:var(--surface-2)}
 .scanbox.on::after{content:"";position:absolute;left:8%;right:8%;height:3px;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:scan 1.1s ease-in-out infinite alternate}
 @keyframes scan{from{top:10%}to{top:88%}}
@@ -283,6 +283,9 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 .vimg{overflow:hidden}.vimg img{transition:transform .5s ease}.vcard:hover .vimg img{transform:scale(1.04)}
 .bar>i{transition:width .6s cubic-bezier(.2,.7,.2,1)}
 .nav a:active{transform:scale(.9)}
+@keyframes slidedown{from{opacity:0;transform:translate(-50%,-24px)}to{opacity:1;transform:translate(-50%,0)}}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(94vw,440px);z-index:60;animation:slidedown .4s cubic-bezier(.2,.8,.3,1) both;cursor:pointer}
+#toast .bubble{box-shadow:0 12px 30px rgba(0,0,0,.28)}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -420,7 +423,7 @@ function makeState(){
     filter:"all", q:"Charvak weekend for family of 4", compare:["oromgohi","avenue","pine"],
     showHidden:{}, me:{name:"Nodira Karimova", visits:2, reports:2, points:2 * PTS.review},
     bookings:[], claims:[], visit:null, scanning:false, checkinVenue:null, lastReport:null,
-    usePts:false, termsTick:false, referrals:[], copied:false, claimed:false, codeSent:false, codeError:"", promoted:false, closures:[], bookingErr:""
+    usePts:false, termsTick:false, referrals:[], botMsgs:[], copied:false, claimed:false, codeSent:false, codeError:"", promoted:false, closures:[], bookingErr:""
   });
 }
 let S = makeState();
@@ -662,7 +665,7 @@ function T5(){
     <div class="card"><dl class="kv"><dt>Stay</dt><dd>${v.name}</dd><dt>Dates</dt><dd>${b.dates}</dd><dt>Deposit held</dt><dd>${uzs(b.deposit)}</dd>${b.pointsUsed ? `<dt>Bonus points used</dt><dd style="color:var(--good)">${fmtPts(b.pointsUsed)} points = ${uzs(b.pointsUsed)} off</dd>` : ""}<dt>Venue phone</dt><dd class="mono">+998 90 123 45 67</dd></dl>
       <p style="font-size:.86rem"><b>On arrival:</b> open Check-in. ChinJoy confirms by location that you are at the venue (within about 300 m). That proves your visit and starts your 24-hour guarantee window.</p></div>
     <div class="stack"><p class="eyebrow">The bot will message you the evening before</p>
-      <div class="bubble"><b>ChinJoy bot · Fri 18:00</b>Planning ${v.name} tomorrow? Last confirmed: pool ${pool ? pool.v + " (" + pool.n + " reports, " + ago(pool.at) + ")" : "no recent reports"}.</div></div>
+      <div class="bubble"><b>@${BOT} · Fri 18:00</b>Planning ${v.name} tomorrow? Last confirmed: pool ${pool ? pool.v + " (" + pool.n + " reports, " + ago(pool.at) + ")" : "no recent reports"}.</div></div>
     <div class="pts-box">★ <b>${fmtPts(PTS.review)} bonus points are waiting for you.</b> Check in, send your verified review and they are yours. Add an in-app photo for <b>+${fmtPts(PTS.photo)}</b>.</div>
     <a class="btn primary block" href="#checkin" data-act="setCheckin" data-id="${v.id}">Demo: I've arrived, check in</a>
     <a class="btn block" href="#trips">My trips</a></div>`;
@@ -749,7 +752,19 @@ function perksCard(me){
     <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">${PERKS.map(([n,t,d]) => `<li style="font-size:.86rem">${me.visits >= n ? "✓" : "🔒"} <b>${t}</b> <span class="muted">· ${n} visit${n > 1 ? "s" : ""}</span><br><span class="muted">${d}</span></li>`).join("")}</ul>
     <p class="note">Perks come from verified visits and a complete report. They never depend on whether your report is positive or negative, and venues cannot choose who gets them. Perk and point values are assumptions.</p></section>`;
 }
-function refLink(){ return location.origin + location.pathname + "?ref=NODIRA"; }
+const BOT = "ChinJoyBot";
+function refLink(){ return "https://t.me/" + BOT + "?start=ref_NODIRA"; }
+/* Telegram-style notification from the bot. Demo: a real one is a Bot API sendMessage call from the backend. */
+function notify(html){
+  S.botMsgs.unshift({html, at:Date.now()});
+  const old = $("#toast"); if (old) old.remove();
+  const t = document.createElement("div"); t.id = "toast"; t.setAttribute("role","status");
+  t.innerHTML = `<div class="bubble"><b>@${BOT} · now</b>${html}</div>`;
+  t.onclick = () => { t.remove(); go("trips"); };
+  document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
+  if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred("success"); } catch(e){}
+  if (location.hash === "#trips") render();
+}
 function refCard(){
   const link = refLink(), ex = Math.round(V("oromgohi").price.adv * REF_RATE), total = S.referrals.reduce((a, r) => a + r.pts, 0);
   const share = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("Book a stay you can trust on ChinJoy. We both earn bonus points.");
@@ -758,8 +773,9 @@ function refCard(){
     <div class="row"><a class="btn sm primary" href="${share}" target="_blank" rel="noopener">Share in Telegram</a><button type="button" class="btn sm" data-act="copyRef">${S.copied ? "Copied ✓" : "Copy link"}</button></div>
     <p class="mono" style="font-size:.74rem;word-break:break-all;color:var(--muted)">${esc(link)}</p>
     ${S.referrals.length ? `<div><p class="eyebrow" style="margin-bottom:6px">Your referrals · ${cnt(total)} points earned</p>${S.referrals.map(r => `<p style="font-size:.86rem;display:flex;justify-content:space-between;gap:8px"><span>✓ <b>${r.friend}</b> <span class="muted">completed a tour at ${V(r.venue).name}</span></span><b style="color:var(--good)">+${fmtPts(r.pts)}</b></p>`).join("")}</div>` : `<p class="muted" style="font-size:.84rem">No referrals yet.</p>`}
+    ${S.botMsgs.length ? `<div><p class="eyebrow" style="margin-bottom:6px">Messages from @${BOT} on Telegram</p>${S.botMsgs.slice(0, 3).map(m => `<div class="bubble" style="margin-bottom:6px"><b>@${BOT}</b>${m.html}</div>`).join("")}</div>` : ""}
     <button type="button" class="btn sm" data-act="simFriend">Demo: a friend completes a tour</button>
-    <p class="note">Points arrive after your friend's verified check-in, so fake bookings pay nothing. The ${REF_RATE * 100}% rate and 1 point = 1 UZS are assumptions.</p></section>`;
+    <p class="note">You get a Telegram message from @${BOT} when it happens. Points arrive after your friend's verified check-in, so fake bookings pay nothing. The ${REF_RATE * 100}% rate and 1 point = 1 UZS are assumptions.</p></section>`;
 }
 function T9(){
   const me = S.me, level = me.visits >= 1;
@@ -985,7 +1001,8 @@ const ACT = {
   appeal: a => { OV().reports[+a.dataset.i].appeal = true; render(); },
   copyRef: () => { try { navigator.clipboard.writeText(refLink()); } catch(e){} S.copied = true; render(); setTimeout(() => { S.copied = false; if (location.hash === "#trips") render(); }, 1800); },
   simFriend: () => { const v = V("oromgohi"), n = S.referrals.length, pts = Math.round(v.price.adv * REF_RATE);
-    S.referrals.push({friend:FRIENDS[n % FRIENDS.length], venue:v.id, pts}); S.me.points += pts; render(); },
+    S.referrals.push({friend:FRIENDS[n % FRIENDS.length], venue:v.id, pts}); S.me.points += pts; render();
+    notify(`🎉 <b>${FRIENDS[n % FRIENDS.length]}</b> completed a tour at ${v.name}. You earned <b>+${fmtPts(pts)} points</b>. Balance: ${fmtPts(S.me.points)}.`); },
   promo: () => { S.promoted = !S.promoted; render(); },
   reset: () => { S = makeState(); lastRoute = null; go("home"); }
 };
@@ -1017,6 +1034,7 @@ const FORM = {
     const b = S.bookings.find(x => x.venue === v.id && x.state.startsWith("Held")); if (b) b.state = "Checked in · guarantee window open 24 h";
     S.lastReport = Object.assign({venue:v.id, earned, photo:!!vis.photo}, before); S.visit = null;
     go("thanks");
+    setTimeout(() => notify(`✅ Your verified review of ${v.name} is live. <b>+${fmtPts(earned)} bonus points</b> added. Balance: ${fmtPts(S.me.points)}.`), 1800);
   },
   claim: f => {
     const b = S.bookings.find(x => x.ref === f.dataset.ref), v = V(b.venue);
