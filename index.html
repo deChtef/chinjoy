@@ -394,7 +394,7 @@ function makeState(){
     filter:"all", q:"Charvak weekend for family of 4", compare:["oromgohi","avenue","pine"],
     showHidden:{}, me:{name:"Nodira Karimova", visits:2, reports:2, points:2 * PTS.review},
     bookings:[], claims:[], visit:null, scanning:false, checkinVenue:null, lastReport:null,
-    claimed:false, codeSent:false, codeError:"", promoted:false, closures:[], bookingErr:""
+    usePts:false, termsTick:false, claimed:false, codeSent:false, codeError:"", promoted:false, closures:[], bookingErr:""
   });
 }
 let S = makeState();
@@ -605,20 +605,22 @@ function T3(){
 const DEPOSIT_RATE = 0.3; // assumption: 30% venue-funded deposit
 function T4(id){
   const v = V(id); if (!v || score(v) == null) return T1();
-  const total = v.price.adv, dep = total * DEPOSIT_RATE;
+  const total = v.price.adv, dep = Math.round(total * DEPOSIT_RATE);
+  const used = S.usePts ? Math.min(S.me.points, dep) : 0, toPay = dep - used;
   return `<div class="pad stack" style="gap:14px">
     <a class="back" href="#venue-${v.id}">← ${v.name}</a>
     <h1>Book with Match Guarantee</h1>
     <form class="card" data-form="book" data-id="${v.id}">
       <dl class="kv"><dt>Stay</dt><dd>${v.name}</dd><dt>Guest</dt><dd>Nodira Karimova</dd><dt>Party</dt><dd>2 adults · 2 kids</dd><dt>Dates</dt><dd>Sat 19 – Sun 20 Dec 2026 · 1 night</dd>
-      <dt>Listed price</dt><dd>${uzs(total)}</dd><dt>Deposit now</dt><dd>${uzs(dep)}</dd></dl>
+      <dt>Listed price</dt><dd>${uzs(total)}</dd><dt>Deposit</dt><dd>${uzs(dep)}</dd>${used ? `<dt>Bonus points</dt><dd style="color:var(--good)">− ${uzs(used)}</dd>` : ""}<dt><b>To pay now</b></dt><dd><b>${uzs(toPay)}</b></dd></dl>
+      <label class="pts-box" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="use-pts" ${S.usePts ? "checked" : ""} ${S.me.points ? "" : "disabled"}><span>★ <b>Use my bonus points</b> for a discount<br><span class="muted">You have <b>${fmtPts(S.me.points)}</b> points · 1 point = 1 UZS off${used ? ` · using ${fmtPts(used)} now` : ""}</span></span></label>
       ${v.price.paid > v.price.adv ? `<p class="note" style="color:var(--warn)">${v.today.price.visitors ? "Recent visitors paid more than listed." : ""} If you're charged more than ${uzs(total)}, that's a broken promise and the guarantee covers it.</p>` : ""}
       <div class="pts-box">★ <b>Bonus points with this booking:</b> ${ptsLine} after you check in and report.</div>
       <p class="quote">Your deposit is held until check-in. If a promise listed on this page is broken and you report it within 24 hours, you get it back.</p>
       <div><p class="eyebrow" style="margin-bottom:6px">Covered (checkable promises)</p><ul style="margin:0;padding-left:18px;font-size:.86rem">${v.promises.map(p => `<li>${esc(p.text)}</li>`).join("")}<li>Room type or number differs from the listing</li><li>Price higher than listed</li></ul></div>
       <div><p class="eyebrow" style="margin-bottom:6px">Not covered</p><p style="font-size:.86rem">Taste (“not luxurious enough”), weather, anything not promised.</p></div>
       <ol class="steps"><li><i>1</i><span>Report within 24 h of arrival, with a photo</span></li><li><i>2</i><span>Venue may respond within a few hours</span></li><li><i>3</i><span>A ChinJoy moderator decides, using the promise list and recent verified reports</span></li><li><i>4</i><span>Refund comes from the deposit the venue funded</span></li></ol>
-      <label class="check-line"><input type="checkbox" id="book-terms" required> I've read what the guarantee covers.</label>
+      <label class="check-line"><input type="checkbox" id="book-terms" ${S.termsTick ? "checked" : ""} required> I've read what the guarantee covers.</label>
       ${S.bookingErr ? `<p class="err">${S.bookingErr}</p>` : ""}
       <button class="btn primary block" type="submit">Confirm guaranteed booking</button>
       <p class="note">Demo: no payment is taken. Deposit share is an assumption (30%).</p>
@@ -631,7 +633,7 @@ function T5(){
   const v = V(b.venue), pool = v.today.pool.visitors;
   return `<div class="pad stack" style="gap:14px">
     <div class="hero-ok"><div class="badge">✓</div><h1>Booking confirmed</h1><p class="muted">Reference <span class="mono">${b.ref}</span></p></div>
-    <div class="card"><dl class="kv"><dt>Stay</dt><dd>${v.name}</dd><dt>Dates</dt><dd>${b.dates}</dd><dt>Deposit held</dt><dd>${uzs(b.deposit)}</dd><dt>Venue phone</dt><dd class="mono">+998 90 123 45 67</dd></dl>
+    <div class="card"><dl class="kv"><dt>Stay</dt><dd>${v.name}</dd><dt>Dates</dt><dd>${b.dates}</dd><dt>Deposit held</dt><dd>${uzs(b.deposit)}</dd>${b.pointsUsed ? `<dt>Bonus points used</dt><dd style="color:var(--good)">${fmtPts(b.pointsUsed)} points = ${uzs(b.pointsUsed)} off</dd>` : ""}<dt>Venue phone</dt><dd class="mono">+998 90 123 45 67</dd></dl>
       <p style="font-size:.86rem"><b>On arrival:</b> open Check-in. ChinJoy confirms by location that you are at the venue (within about 300 m). That proves your visit and starts your 24-hour guarantee window.</p></div>
     <div class="stack"><p class="eyebrow">The bot will message you the evening before</p>
       <div class="bubble"><b>ChinJoy bot · Fri 18:00</b>Planning ${v.name} tomorrow? Last confirmed: pool ${pool ? pool.v + " (" + pool.n + " reports, " + ago(pool.at) + ")" : "no recent reports"}.</div></div>
@@ -918,7 +920,9 @@ const FORM = {
     if (!$("#book-terms").checked){ S.bookingErr = "Tick the box to confirm you've read the guarantee."; return render(); }
     S.bookingErr = "";
     const v = V(f.dataset.id);
-    S.bookings.push({ref:"CJ-" + (4900 + S.bookings.length * 7 + (hash(v.id) % 90)), venue:v.id, dates:"Sat 19 – Sun 20 Dec 2026", deposit:Math.round(v.price.adv * DEPOSIT_RATE), state:"Held until check-in"});
+    const full = Math.round(v.price.adv * DEPOSIT_RATE), used = S.usePts ? Math.min(S.me.points, full) : 0;
+    S.me.points -= used; S.usePts = false; S.termsTick = false;
+    S.bookings.push({ref:"CJ-" + (4900 + S.bookings.length * 7 + (hash(v.id) % 90)), venue:v.id, dates:"Sat 19 – Sun 20 Dec 2026", deposit:full - used, pointsUsed:used, state:"Held until check-in"});
     go("booked");
   },
   report: () => {
@@ -968,6 +972,8 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.matches("[data-cmp]")){ const id = t.dataset.cmp; S.compare = t.checked ? [...new Set([...S.compare, id])].slice(-3) : S.compare.filter(x => x !== id); if (t.checked) $("#vlist").innerHTML = venueList(); }
+  else if (t.id === "use-pts"){ S.usePts = t.checked; const tt = $("#book-terms"); S.termsTick = tt ? tt.checked : false; render(); }
+  else if (t.id === "book-terms") S.termsTick = t.checked;
   else if (t.id === "ci-venue"){ S.checkinVenue = t.value; if (S.visit && S.visit.venue !== t.value) S.visit = null; render(); }
   else if (t.id === "rep-photo" && t.files[0] && S.visit){ S.visit.photo = URL.createObjectURL(t.files[0]); render(); }
 });
