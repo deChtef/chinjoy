@@ -753,7 +753,13 @@ function perksCard(me){
     <p class="note">Perks come from verified visits and a complete report. They never depend on whether your report is positive or negative, and venues cannot choose who gets them. Perk and point values are assumptions.</p></section>`;
 }
 const BOT = "ChinJoyBot";
-function refLink(){ return "https://t.me/" + BOT + "?start=ref_NODIRA"; }
+/* Backend (bot/chinjoy_bot.py on the Linux machine). Leave empty for the pure demo; set to its public HTTPS URL to send real Telegram messages. */
+const API_URL = "";
+function api(path, body){
+  if (!API_URL || !tg || !tg.initData) return;
+  try { fetch(API_URL + "/api/" + path, {method:"POST", headers:{"Content-Type":"application/json", "X-Telegram-Init-Data":tg.initData}, body:JSON.stringify(body)}).catch(() => {}); } catch(e){}
+}
+function refLink(){ const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user; return "https://t.me/" + BOT + "?start=ref_" + (u ? u.id : "NODIRA"); }
 /* Telegram-style notification from the bot. Demo: a real one is a Bot API sendMessage call from the backend. */
 function notify(html){
   S.botMsgs.unshift({html, at:Date.now()});
@@ -1033,6 +1039,9 @@ const FORM = {
     const earned = PTS.review + (vis.photo ? PTS.photo : 0); S.me.points += earned;
     const b = S.bookings.find(x => x.venue === v.id && x.state.startsWith("Held")); if (b) b.state = "Checked in · guarantee window open 24 h";
     S.lastReport = Object.assign({venue:v.id, earned, photo:!!vis.photo}, before); S.visit = null;
+    const eid = String(Date.now());
+    api("event", {type:"review", event_id:eid, venue:v.id, photo:!!vis.photo});
+    api("event", {type:"tour_completed", event_id:eid, venue:v.id});
     go("thanks");
     setTimeout(() => notify(`✅ Your verified review of ${v.name} is live. <b>+${fmtPts(earned)} bonus points</b> added. Balance: ${fmtPts(S.me.points)}.`), 1800);
   },
