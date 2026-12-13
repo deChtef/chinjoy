@@ -259,6 +259,31 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 .menu a:first-child{border-top:0}
 .menu a small{display:block;font-weight:400;color:var(--muted);font-size:.78rem}
 
+
+/* ---------- motion (switched off by the reduced-motion rule below) ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px var(--accent-soft)}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.screen.enter>*{animation:rise .42s cubic-bezier(.2,.7,.2,1) both}
+.screen.enter>*:nth-child(2){animation-delay:.05s}.screen.enter>*:nth-child(3){animation-delay:.1s}.screen.enter>*:nth-child(4){animation-delay:.15s}
+.screen.enter>*:nth-child(5){animation-delay:.2s}.screen.enter>*:nth-child(6){animation-delay:.25s}.screen.enter>*:nth-child(n+7){animation-delay:.3s}
+.screen.enter .vcard,.screen.enter .card{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+.screen.enter .bar>i{transform-origin:left;animation:grow .8s cubic-bezier(.2,.7,.2,1) .25s both}
+.screen.enter .hero-ok .badge{animation:pop .55s cubic-bezier(.2,.9,.3,1.2) .1s both}
+.screen.enter .pts-box,.screen.enter .pts-banner{animation:rise .5s cubic-bezier(.2,.7,.2,1) .12s both}
+.pts-banner{animation:glow 3.2s ease-in-out 1s 2}
+.vcard,.card,.btn,.chip,.filters button,.nav a,.pts-banner,.tile{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,color .18s ease,border-color .18s ease}
+.vcard:hover,a.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.btn:hover{transform:translateY(-1px)}
+.btn:active,.filters button:active,.pts-banner:active,.vcard:active{transform:scale(.97)}
+.btn.primary:hover{box-shadow:0 6px 16px rgba(10,107,102,.35)}
+.vimg img,.thumb{animation:fadein .5s ease both}
+.vimg{overflow:hidden}.vimg img{transition:transform .5s ease}.vcard:hover .vimg img{transform:scale(1.04)}
+.bar>i{transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.nav a:active{transform:scale(.9)}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -514,7 +539,7 @@ function venueList(){
 }
 function T1(){
   return `<div class="pad stack" style="gap:12px">
-    <a class="pts-banner" href="#trips" aria-label="Your bonus points"><span class="star" aria-hidden="true">★</span><span><b>${fmtPts(S.me.points)} bonus points</b><small>${ptsLine}. Points are a demo assumption.</small></span></a>
+    <a class="pts-banner" href="#trips" aria-label="Your bonus points"><span class="star" aria-hidden="true">★</span><span><b>${cnt(S.me.points)} bonus points</b><small>${ptsLine}. Points are a demo assumption.</small></span></a>
     <div class="search">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" type="search" value="${esc(S.q)}" aria-label="Search stays"></div>
     <div class="filters" role="group" aria-label="Filters">${FILTERS.map(([k,l]) => `<button type="button" data-act="filter" data-f="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join("")}</div>
     <div class="ticker"><span id="wx">${WX}</span><span>Road Tashkent → Charvak: <b>clear</b> · 3 visitor reports, 1 h ago (demo)</span></div>
@@ -702,7 +727,7 @@ function T8(){
   return `<div class="pad stack" style="gap:14px">
     <div class="hero-ok"><div class="badge">✓</div><h1>Verified visit ✔</h1><p class="muted">Thank you, ${S.me.name.split(" ")[0]}. Your report is live.</p>
       ${level ? chip("★ Verified reporter","accent") : chip("1 verified visit to become a Verified reporter","accent")}</div>
-    <div class="pts-box" style="text-align:center"><span style="font-size:1.6rem"><b>+${fmtPts(lr.earned)} bonus points</b></span><br>${fmtPts(PTS.review)} for your review${lr.photo ? ` + ${fmtPts(PTS.photo)} photo bonus` : ` · add a photo next time for +${fmtPts(PTS.photo)}`}<br><span class="muted">Balance: <b>${fmtPts(S.me.points)}</b> points</span></div>
+    <div class="pts-box" style="text-align:center"><span style="font-size:1.6rem"><b>+${cnt(lr.earned)} bonus points</b></span><br>${fmtPts(PTS.review)} for your review${lr.photo ? ` + ${fmtPts(PTS.photo)} photo bonus` : ` · add a photo next time for +${fmtPts(PTS.photo)}`}<br><span class="muted">Balance: <b>${fmtPts(S.me.points)}</b> points</span></div>
     <section class="card"><h2>What your report changed</h2>
       <dl class="kv"><dt>Verified visits</dt><dd>${lr.visitsBefore} → ${v.visits}</dd><dt>Promises kept</dt><dd>${pct(lr.rateBefore)} → ${pct(promiseRate(v))}</dd><dt>Trust score</dt><dd>${lr.scoreBefore ?? "—"} → ${score(v) ?? "Not yet verified"}</dd></dl>
       <p class="eyebrow" style="margin-top:4px">Today card for the next family</p>
@@ -727,7 +752,7 @@ function T9(){
   const me = S.me, level = me.visits >= 1;
   return `<div class="pad stack" style="gap:14px">
     <div class="card"><div class="between"><div><h1 style="font-size:1.1rem">${me.name}</h1><p class="muted" style="font-size:.82rem">Signed in with Telegram</p></div>${level ? chip("★ Verified reporter","accent") : chip("Visitor","")}</div>
-      <div class="tiles"><div class="tile"><b>${me.visits}</b><small>Verified visits</small></div><div class="tile"><b>${me.reports}</b><small>Reports submitted</small></div><div class="tile"><b>${fmtPts(me.points)}</b><small>Bonus points</small></div></div></div>
+      <div class="tiles"><div class="tile"><b>${me.visits}</b><small>Verified visits</small></div><div class="tile"><b>${me.reports}</b><small>Reports submitted</small></div><div class="tile"><b>${cnt(me.points)}</b><small>Bonus points</small></div></div></div>
     ${perksCard(me)}
     <section class="stack"><p class="eyebrow">Upcoming</p>
       ${S.bookings.length ? S.bookings.slice().reverse().map(b => { const v = V(b.venue); return `<div class="card"><div class="between"><h3>${v.name}</h3><span class="mono" style="font-size:.78rem">${b.ref}</span></div><p class="muted" style="font-size:.84rem">${b.dates} · deposit ${uzs(b.deposit)} · ${b.state}</p>
@@ -875,6 +900,37 @@ function OMore(){
     <p class="note">Insights (crowd patterns, area prices) come in a later version.</p></div>`;
 }
 
+/* ---------- motion helpers ---------- */
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cnt = n => `<span data-count="${n}">${fmtPts(n)}</span>`;
+function countUp(){
+  if (reduceMotion) return;
+  document.querySelectorAll("[data-count]").forEach(el => {
+    const to = +el.dataset.count, t0 = performance.now(), dur = 900;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmtPts(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function confetti(){
+  if (reduceMotion) return;
+  const old = $("#confetti"); if (old) old.remove();
+  const c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c);
+  const dpr = window.devicePixelRatio || 1, W = c.width = innerWidth * dpr, H = c.height = innerHeight * dpr, g = c.getContext("2d");
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ["--accent","--good","--warn","--bad"].map(k => cs.getPropertyValue(k).trim() || "#0A6B66").concat(["#f5c542","#ffffff"]);
+  const ps = Array.from({length:110}, () => ({x:W/2 + (Math.random() - .5) * W * .25, y:H * .32, vx:(Math.random() - .5) * 16 * dpr, vy:(-Math.random() * 15 - 5) * dpr,
+    w:(6 + Math.random() * 6) * dpr, h:(8 + Math.random() * 8) * dpr, r:Math.random() * 6, vr:(Math.random() - .5) * .4, col:cols[Math.floor(Math.random() * cols.length)]}));
+  const t0 = performance.now();
+  (function frame(t){
+    const k = (t - t0) / 2400; g.clearRect(0, 0, W, H);
+    ps.forEach(p => { p.vy += .42 * dpr; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      g.save(); g.globalAlpha = Math.max(0, 1 - k * k); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.col; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); });
+    if (k < 1) requestAnimationFrame(frame); else c.remove();
+  })(t0);
+  if (tg && tg.HapticFeedback) try { tg.HapticFeedback.notificationOccurred("success"); } catch(e){}
+}
+
 /* ---------- router ---------- */
 const ROUTES = {home:T1, compare:T3, booked:T5, checkin:T6, report:T7, thanks:T8, trips:T9, claim:T10,
   owner:O2, "owner-today":O3, "owner-promises":O4, "owner-fixit":O5, "owner-reports":O6, "owner-bookings":O7, "owner-location":O8, "owner-plan":O9, "owner-more":OMore};
@@ -887,8 +943,9 @@ function view(route){
 }
 function render(){
   const route = location.hash.slice(1) || "home", owner = route.startsWith("owner");
-  $("#app").innerHTML = header(owner) + `<main class="screen">${view(route)}</main>` + nav(owner, route);
-  if (route !== lastRoute){ window.scrollTo(0, 0); $("#app").scrollTop = 0; lastRoute = route; }
+  const entering = route !== lastRoute;
+  $("#app").innerHTML = header(owner) + `<main class="screen${entering ? " enter" : ""}">${view(route)}</main>` + nav(owner, route);
+  if (entering){ window.scrollTo(0, 0); $("#app").scrollTop = 0; lastRoute = route; countUp(); if (route === "thanks" && S.lastReport) confetti(); }
 }
 const go = r => { if (location.hash === "#" + r) render(); else location.hash = r; };
 
