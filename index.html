@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>ChinJoy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one phone-width column (Telegram Mini App); on wide screens a demo-script rail sits beside a framed phone */
+:root{
+  --bg:#E4EBEA; --surface:#FFFFFF; --surface-2:#F2F6F5; --ink:#12201F; --muted:#566867; --line:#D3DEDC;
+  --accent:#0A6B66; --accent-ink:#FFFFFF; --accent-soft:#D6ECEA;
+  --good:#1B7A4B; --good-soft:#DCF0E4; --warn:#9A5B08; --warn-soft:#FAEBD2; --bad:#B03229; --bad-soft:#F7DDDA;
+  --stale:#7F8D8C; --stale-soft:#E8EDEC; --demo:#5E3C99; --demo-soft:#ECE5F7;
+  --shadow:0 18px 50px rgba(18,40,38,.14);
+  --f-display:"Unbounded","Onest",system-ui,sans-serif;
+  --f-body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C1514; --surface:#14201F; --surface-2:#0F1918; --ink:#E4EEEC; --muted:#93A5A3; --line:#263533;
+  --accent:#3BB8AE; --accent-ink:#06201E; --accent-soft:#163633;
+  --good:#5BC98D; --good-soft:#15301F; --warn:#E3A84E; --warn-soft:#33260F; --bad:#F07A6F; --bad-soft:#3A1A17;
+  --stale:#7D8D8B; --stale-soft:#1C2827; --demo:#B9A0EA; --demo-soft:#2A2140;
+  --shadow:0 18px 50px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1514; --surface:#14201F; --surface-2:#0F1918; --ink:#E4EEEC; --muted:#93A5A3; --line:#263533;
+  --accent:#3BB8AE; --accent-ink:#06201E; --accent-soft:#163633;
+  --good:#5BC98D; --good-soft:#15301F; --warn:#E3A84E; --warn-soft:#33260F; --bad:#F07A6F; --bad-soft:#3A1A17;
+  --stale:#7D8D8B; --stale-soft:#1C2827; --demo:#B9A0EA; --demo-soft:#2A2140;
+  --shadow:0 18px 50px rgba(0,0,0,.5); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent)}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.2}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.3rem;letter-spacing:-.01em}
+h2{font-size:1.05rem;font-weight:700}
+h3{font-size:.95rem;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.stage{display:flex;justify-content:center;align-items:flex-start;gap:40px}
+.rail{display:none}
+.phone{width:100%;max-width:460px;min-height:100vh;background:var(--surface-2);display:flex;flex-direction:column}
+@media (min-width:980px){
+  .stage{padding:28px 24px}
+  .rail{display:block;width:300px;position:sticky;top:28px}
+  .phone{height:min(880px,calc(100vh - 56px));min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:30px;box-shadow:var(--shadow)}
+}
+.pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand b{font-family:var(--f-display);font-weight:700;font-size:1rem;display:block;letter-spacing:-.01em}
+.brand small{color:var(--muted);font-size:.75rem;display:block;white-space:nowrap}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px;flex-shrink:0}
+.seg a{font-size:.75rem;font-weight:600;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.seg a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.demo-strip{display:flex;align-items:center;gap:8px;background:var(--demo-soft);color:var(--demo);font-size:.75rem;font-weight:600;padding-block:6px}
+.demo-strip .tag{font-family:var(--f-mono);font-size:.65rem;letter-spacing:.08em;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+
+.screen{flex:1;display:flex;flex-direction:column;gap:14px;padding-block:14px 20px}
+
+/* nav */
+.nav{position:sticky;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;font-size:.7rem;font-weight:600;color:var(--muted);text-decoration:none}
+.nav a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav a[aria-current="page"]{color:var(--accent)}
+
+/* blocks */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.flat{background:transparent;border-style:dashed}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.eyebrow{font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.label-demo{font-size:.68rem;font-weight:600;color:var(--demo)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.back{font-size:.85rem;font-weight:600;text-decoration:none;align-self:flex-start}
+
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:.73rem;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.chip.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.chip.stale{background:var(--stale-soft);color:var(--stale);border-color:transparent}
+.chip.accent{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chip.demo{background:var(--demo-soft);color:var(--demo);border-color:transparent}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--stale);flex-shrink:0}
+.dot.good{background:var(--good)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;font:inherit;font-weight:600;font-size:.9rem;border-radius:12px;padding:11px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.block{width:100%}
+.btn.sm{padding:7px 11px;font-size:.8rem;border-radius:10px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters button{font:inherit;font-size:.78rem;font-weight:600;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.search svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2;flex-shrink:0}
+.search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);padding:11px 0}
+.search input:focus{outline:none}
+.search:focus-within{border-color:var(--accent)}
+.ticker{display:flex;flex-direction:column;gap:2px;font-size:.78rem;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
+
+/* venue card */
+.vcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.vimg{position:relative;display:block;aspect-ratio:16/8;max-width:100%;background:var(--stale-soft)}
+.vimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-tag{position:absolute;left:8px;bottom:8px;font-size:.65rem;font-weight:600;background:rgba(10,20,20,.62);color:#fff;border-radius:6px;padding:2px 6px}
+.promo-tag{position:absolute;right:8px;top:8px;font-size:.65rem;font-weight:700;background:var(--surface);color:var(--ink);border-radius:6px;padding:2px 6px}
+.vbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.vbody h3{font-size:1rem}
+.vtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.vtop>div:first-child{min-width:0}
+.price{font-weight:700;font-variant-numeric:tabular-nums}
+.price small{font-weight:500;color:var(--muted)}
+.cmp-toggle{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer}
+.cmp-toggle input{accent-color:var(--accent);width:16px;height:16px}
+
+/* score */
+.sb{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;text-align:right}
+.sb b{font-family:var(--f-display);font-size:1.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.sb b span{font-family:var(--f-body);font-size:.75rem;color:var(--muted);font-weight:500}
+.sb small{font-size:.7rem;color:var(--muted);margin-top:3px}
+.sb.good b{color:var(--good)}.sb.warn b{color:var(--warn)}.sb.bad b{color:var(--bad)}
+.sb .caution{font-size:.65rem;font-weight:700;color:var(--bad);letter-spacing:.06em;text-transform:uppercase}
+.sb.nv b{font-family:var(--f-body);font-size:.8rem;color:var(--stale);font-weight:700}
+.big-score{display:flex;gap:14px;align-items:center}
+.ring{--v:50;--c:var(--accent);width:78px;height:78px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0)}
+.ring>div{width:62px;height:62px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.ring.good{--c:var(--good)}.ring.warn{--c:var(--warn)}.ring.bad{--c:var(--bad)}.ring.nv{--c:var(--stale)}
+.ring.nv>div{font-size:.62rem;font-family:var(--f-body);text-align:center;line-height:1.15;color:var(--stale);padding:6px}
+
+/* today */
+.trow{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.trow:first-of-type{border-top:0}
+.trow.conflict{background:var(--bad-soft);border-radius:10px;padding:10px;margin:2px -4px;border-top-color:transparent}
+.tk{font-weight:600;font-size:.85rem;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.tv{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:.88rem}
+.tv .dot{transform:translateY(-1px)}
+.tv.none{color:var(--muted);font-style:italic}
+.tv.stale{color:var(--stale)}
+.vs{font-size:.78rem;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.zero{font-size:.65rem;border:1px dashed var(--line);border-radius:4px;padding:0 4px}
+
+/* gap slider */
+.gap{--pos:50%;position:relative;aspect-ratio:640/420;max-width:100%;border-radius:12px;overflow:hidden;background:var(--stale-soft);touch-action:pan-y}
+.gap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gap-top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.gap-line{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+.gap-line::after{content:"⟷";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#fff;color:#123;display:grid;place-items:center;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.gl{position:absolute;top:8px;font-size:.68rem;font-weight:700;background:rgba(10,20,20,.66);color:#fff;border-radius:6px;padding:3px 7px;pointer-events:none}
+.gl.l{left:8px}.gl.r{right:8px}
+.gap input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.gap:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.gap-pct{display:flex;align-items:baseline;gap:8px}
+.gap-pct b{font-family:var(--f-display);font-size:1.4rem;font-variant-numeric:tabular-nums}
+
+/* bars */
+.bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.bar.good>i{background:var(--good)}.bar.warn>i{background:var(--warn)}.bar.bad>i{background:var(--bad)}
+.prom{display:flex;flex-direction:column;gap:5px;padding:9px 0;border-top:1px solid var(--line)}
+.prom:first-of-type{border-top:0}
+.prom-h{display:flex;justify-content:space-between;gap:10px;font-size:.88rem}
+.prom-h span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.breakdown{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;font-size:.85rem}
+.breakdown .bar{grid-column:1/-1;margin-bottom:6px}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:.84rem}
+.rules span{display:flex;gap:6px;align-items:baseline}
+.yes{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+
+/* reports */
+.rep{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-top:1px solid var(--line)}
+.rep:first-of-type{border-top:0}
+.rep-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.rep-meta b{color:var(--ink);font-size:.85rem}
+.reply{font-size:.82rem;background:var(--surface-2);border-radius:10px;padding:8px 10px;border-left:3px solid var(--accent)}
+.fake{border:1px dashed var(--bad);border-radius:12px;padding:10px;background:var(--bad-soft);display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.fake p{color:var(--ink);opacity:.75;text-decoration:line-through;text-decoration-color:var(--bad)}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600;cursor:pointer;background:none;border:0;color:var(--ink);font-family:inherit;padding:0}
+.switch i{width:34px;height:20px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.switch i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:left .15s}
+.switch[aria-pressed="true"] i{background:var(--bad)}
+.switch[aria-pressed="true"] i::after{left:16px}
+.ai{background:var(--demo-soft);border-color:transparent}
+.ai p{font-size:.88rem}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);white-space:nowrap}
+thead th{color:var(--ink);font-size:.82rem}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.88rem}
+.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:5px;font-size:.84rem;font-weight:600}
+.field input,.field select,.field textarea{font:inherit;font-weight:400;font-size:.92rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.field textarea{min-height:72px;resize:vertical}
+.q{display:flex;flex-direction:column;gap:7px;padding:10px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.q>p{font-size:.9rem;font-weight:600}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts button{font:inherit;font-size:.82rem;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+.opts button[aria-pressed="true"].g{background:var(--good);border-color:var(--good);color:#fff}
+.opts button[aria-pressed="true"].b{background:var(--bad);border-color:var(--bad);color:#fff}
+.opts button[aria-pressed="true"].n{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.check-line{display:flex;gap:8px;align-items:flex-start;font-size:.85rem}
+.check-line input{accent-color:var(--accent);width:18px;height:18px;margin-top:1px;flex-shrink:0}
+.thumb{width:96px;height:64px;object-fit:cover;border-radius:8px}
+.note{font-size:.78rem;color:var(--muted)}
+.err{font-size:.82rem;color:var(--bad);font-weight:600}
+.quote{font-size:.92rem;background:var(--accent-soft);border-radius:12px;padding:12px;color:var(--ink)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.steps li{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:8px 0;font-size:.86rem}
+.steps li i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:.7rem;font-weight:700;color:var(--muted)}
+.steps li.done i{background:var(--good);border-color:var(--good);color:#fff}
+.steps li.now i{border-color:var(--accent);color:var(--accent)}
+.steps li small{display:block;color:var(--muted);font-size:.78rem}
+
+/* misc screens */
+.hero-ok{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 8px 6px}
+.hero-ok .badge{width:84px;height:84px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center;font-size:2.4rem;font-weight:700}
+.hero-ok h1{font-size:1.25rem}
+.bubble{background:var(--surface-2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:.85rem}
+.bubble b{display:block;font-size:.72rem;color:var(--accent);margin-bottom:2px}
+.scanbox{aspect-ratio:1;max-width:220px;width:100%;align-self:center;border-radius:18px;border:2px dashed var(--accent);display:grid;place-items:center;position:relative;overflow:hidden;background:var(--surface-2)}
+.scanbox.on::after{content:"";position:absolute;left:8%;right:8%;height:3px;background:var(--accent);box-shadow:0 0 12px var(--accent);animation:scan 1.1s ease-in-out infinite alternate}
+@keyframes scan{from{top:10%}to{top:88%}}
+.qr{width:100%;max-width:240px;align-self:center;background:#fff;padding:12px;border-radius:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);min-width:0}
+.tile b{font-family:var(--f-display);font-size:1.25rem;font-variant-numeric:tabular-nums}
+.tile small{color:var(--muted);font-size:.75rem}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);border-radius:var(--r);padding:12px;font-size:.86rem}
+.fix{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-top:1px solid var(--line)}
+.fix:first-of-type{border-top:0}
+.fix p.big{font-weight:600}
+.menu a{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
+.menu a:first-child{border-top:0}
+.menu a small{display:block;font-weight:400;color:var(--muted);font-size:.78rem}
+
+/* rail */
+.rail h2{font-family:var(--f-display);font-size:1rem;margin-bottom:4px}
+.rail ol{list-style:none;padding:0;margin:14px 0;display:flex;flex-direction:column;gap:2px;counter-reset:s}
+.rail li a{display:block;position:relative;padding:7px 8px 7px 34px;border-radius:10px;text-decoration:none;color:var(--ink);font-size:.86rem;counter-increment:s}
+.rail li a::before{content:counter(s);position:absolute;left:10px;top:8px;font-family:var(--f-mono);font-size:.75rem;color:var(--muted);padding-top:1px}
+.rail li a:hover{background:var(--surface)}
+.rail li a.cur{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent)}
+.rail li a small{display:block;color:var(--muted);font-size:.75rem}
+.rail .grp{font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px 8px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="stage">
+  <aside class="rail" aria-label="Pitch demo script">
+    <h2>Pitch demo script</h2>
+    <p class="muted" style="font-size:.84rem">Two-sided flow from project brief §12A.10. Click a step to jump there.</p>
+    <ol id="rail-steps">
+      <li class="grp">Traveller · ≈50 s</li>
+      <li><a href="#venue-pine">Open Pine Dacha (58/100)<small>Today card: pool closed, venue says open. Slide the photo. Show AI-hidden reviews.</small></a></li>
+      <li><a href="#compare">Compare with Oromgohi and Avenue Park</a></li>
+      <li><a href="#book-oromgohi">Book with Match Guarantee</a></li>
+      <li class="grp">Venue owner · ≈15 s</li>
+      <li><a href="#owner">Dashboard<small>Claim with demo code 1234 if asked</small></a></li>
+      <li><a href="#owner-fixit">Fix-it report</a></li>
+      <li><a href="#owner-today">Today status: one-tap confirm</a></li>
+      <li class="grp">Traveller again · ≈15 s</li>
+      <li><a href="#checkin">On arrival: scan the QR</a></li>
+      <li><a href="#report">60-second report</a></li>
+      <li><a href="#thanks">Verified visit, Today card updated</a></li>
+    </ol>
+    <button class="btn sm" data-act="reset" type="button">Reset demo data</button>
+    <p class="note" style="margin-top:12px">All venues, scores, reviews and photos are demo data. Photos are Unsplash stock images.</p>
+  </aside>
+  <div class="phone" id="app"></div>
+</div>
+
+<script>
+"use strict";
+const H = 36e5;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uzs = n => Math.round(n).toLocaleString("en-US").replace(/,/g, " ") + " UZS";
+const pct = n => Math.round(n) + "%";
+const fresh = at => at != null && Date.now() - at < 24 * H;
+function ago(at){
+  const m = Math.round((Date.now() - at) / 6e4);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60);
+  if (h < 24) return h + " h ago";
+  const d = Math.round(h / 24);
+  return d === 1 ? "yesterday" : d < 7 ? d + " days ago" : d < 14 ? "last week" : Math.round(d / 7) + " weeks ago";
+}
+const LABEL = {pool:"Pool", crowd:"Crowd", road:"Road", price:"Price"};
+
+/* ---------- demo data (project brief §12A.7) — all invented ---------- */
+function makeData(){
+  const t = h => Date.now() - h * H;
+  const P = (id, text, cat, kept, broken, lastH) => ({id, text, cat, kept, broken, last: t(lastH)});
+  return {
+    venues: [
+      { id:"oromgohi", name:"Charvak Oromgohi Resort", type:"Resort", zone:"Charvak Reservoir", km:85,
+        img:{ad:"photos/oromgohi-ad.jpg", visitor:"photos/oromgohi-visitor.jpg"}, gap:11, visitorAt:t(26),
+        gapNote:"Same pool and cottages. Visitor photo taken in daylight; minor landscaping differences only.",
+        comp:{reports:98, sentiment:96}, visits:31, visits30:12,
+        promises:[P("o1","Heated outdoor pool open 09:00–20:00","Amenity",30,1,1), P("o2","Family cottage, 2 bedrooms, sleeps 5","Room",29,2,26), P("o3","1 450 000 UZS/night incl. breakfast","Price",29,2,30)],
+        today:{ pool:{venue:{v:"Open",tone:"good",at:t(2)}, visitors:{v:"Open",tone:"good",n:3,at:t(1)}},
+                crowd:{venue:null, visitors:{v:"Moderate",tone:"warn",n:3,at:t(1)}},
+                road:{venue:{v:"Clear",tone:"good",at:t(5)}, visitors:{v:"Clear",tone:"good",n:2,at:t(2)}},
+                price:{venue:{v:"As listed",tone:"good",at:t(20)}, visitors:{v:"As listed",tone:"good",n:2,at:t(4)}} },
+        price:{adv:1450000, paid:1450000},
+        rules:[["Families",1],["Women's groups",1],["Men's groups",1],["Corporate",1],["Alcohol",0],["Pets",0]],
+        fit:{kidPool:"Yes, 0.6 m kids zone", shade:"Yes, pine trees", noise:"Quiet after 23:00", parking:"Free", halal:"Yes"},
+        reports:[
+          {who:"Azizbek M.", proof:"QR verified visit", at:t(150), text:"Parking was free as listed. Lake pier was good for kids."},
+          {who:"Dilnoza R.", proof:"Receipt verified (Click)", at:t(260), text:"Cottage matched the photos. Breakfast as described, pool warm even in the evening."}],
+        fakes:[], summary:"Praised: cottages match the photos, free parking as listed, lake pier good for kids. Complained about: slow check-in on Saturday mornings. Tip from visitors: ask for the lakeside row." },
+      { id:"avenue", name:"Avenue Park Charvak", type:"Resort", zone:"Sijjak shore, Bostanliq", km:80,
+        img:{ad:"photos/avenue-ad.jpg", visitor:"photos/avenue-visitor.jpg"}, gap:18, visitorAt:t(2),
+        gapNote:"Pool clean and open, but sunbeds about 82% occupied versus the empty promo photo.",
+        comp:{reports:94, sentiment:92}, visits:24, visits30:9,
+        promises:[P("a1","Heated pool open daily","Amenity",22,2,2), P("a2","Sunbed included for every guest","Amenity",20,4,2), P("a3","Family room 1 800 000 UZS/night","Price",20,4,50)],
+        today:{ pool:{venue:{v:"Open",tone:"good",at:t(5)}, visitors:{v:"Open",tone:"good",n:4,at:t(2)}},
+                crowd:{venue:null, visitors:{v:"Busy · 82%",tone:"bad",n:4,at:t(1)}},
+                road:{venue:null, visitors:{v:"Clear",tone:"good",n:2,at:t(2)}},
+                price:{venue:{v:"As listed",tone:"good",at:t(9)}, visitors:{v:"As listed",tone:"good",n:2,at:t(6)}} },
+        price:{adv:1800000, paid:1800000},
+        rules:[["Families",1],["Women's groups",1],["Men's groups",0],["Corporate",1],["Alcohol",1],["Pets",0]],
+        fit:{kidPool:"Yes, splash zone", shade:"Partly", noise:"Music until 22:00", parking:"50 000 UZS/day", halal:"Yes"},
+        reports:[
+          {who:"Kamola S.", proof:"QR verified visit", at:t(72), text:"Kids splash zone was great. Busy around 3 PM Saturday — get loungers before noon."},
+          {who:"Sardor T.", proof:"QR verified visit", at:t(30), text:"Pool clean and warm. All sunbeds taken by 11:00 on Sunday."}],
+        fakes:[], summary:"Praised: kids' splash zone, clean cottages, parking price as listed. Complained about: crowding on Saturday afternoons, sunbeds taken before noon. Tip from visitors: arrive before 12:00." },
+      { id:"pine", name:"Bostanliq Pine Dacha", type:"Dacha", zone:"Chimgan foothills", km:90,
+        img:{ad:"photos/pine-ad.jpg", visitor:"photos/pine-visitor.jpg"}, gap:64, visitorAt:t(3),
+        gapNote:"The ad shows a new villa with a pool. Verified visitor photos show an older log house; rooms inside match, the pool was closed.",
+        comp:{reports:60, sentiment:76}, visits:9, visits30:5,
+        promises:[P("p1","Heated pool open year-round","Amenity",4,5,3), P("p2","3 bedrooms, sleeps 10","Room",8,1,3), P("p3","Price 950 000 UZS/night all-inclusive","Price",6,3,5), P("p4","Quiet hours 22:00–07:00","Rule",7,2,120)],
+        today:{ pool:{venue:{v:"Open",tone:"good",at:t(20)}, visitors:{v:"Closed for cleaning",tone:"bad",n:2,at:t(3)}},
+                crowd:{venue:null, visitors:{v:"Quiet",tone:"good",n:2,at:t(3)}},
+                road:{venue:null, visitors:{v:"Clear",tone:"good",n:1,at:t(30)}},
+                price:{venue:{v:"As listed",tone:"good",at:t(20)}, visitors:{v:"Extra 150 000 UZS fee",tone:"warn",n:1,at:t(5)}} },
+        price:{adv:950000, paid:1100000},
+        rules:[["Families",1],["Women's groups",1],["Men's groups",1],["Corporate",0],["Alcohol",0],["Pets",0],["Marriage certificate for couples without children",1]],
+        fit:{kidPool:"Listed, but closed 2 of last 4 weekends", shade:"Yes, pine trees", noise:"Quiet", parking:"Free, 3 cars", halal:"Self-catering"},
+        reports:[
+          {who:"Malika A.", proof:"QR verified visit", at:t(3), text:"Pool was closed when we arrived, nobody told us. Rooms matched the photos."},
+          {who:"Jasur K.", proof:"Receipt verified (Click)", at:t(120), text:"Owner asked for an extra 150 000 UZS cleaning fee at check-in. It was not in the listing."},
+          {who:"Otabek N.", proof:"QR verified visit", at:t(340), text:"Three bedrooms as listed, nine of us slept fine. Quiet at night."}],
+        fakes:[
+          {who:"Sunny_Traveler88", at:t(50), text:"Best place ever 10/10!!! Totally empty private island zero people 1000 stars!!!"},
+          {who:"bestdacha_uz", at:t(49.9), text:"Best place ever 10/10!!! Totally empty private island zero people 1000 stars!!"},
+          {who:"Travel.Master.22", at:t(49.75), text:"Best place ever 10/10!!! totally empty private island zero people 1000 stars!!!"}],
+        fakeFlags:["Burst posting · 3 posts in 20 min","Unverified visit","Duplicate text","Reused photo"],
+        summary:"Praised: rooms match the photos, quiet at night. Complained about: pool closed on arrival without notice, extra cleaning fee not in the listing. Tip from visitors: message the owner the day before to confirm the pool." },
+      { id:"lodge", name:"Chimgan Ski Lodge", type:"Guesthouse", zone:"Chimgan", km:95,
+        img:{ad:"photos/lodge-ad.jpg", visitor:null}, gap:null, visitorAt:null, gapNote:"",
+        comp:{reports:0, sentiment:0}, visits:3, visits30:3,
+        promises:[P("l1","Ski storage and drying room","Amenity",3,0,40), P("l2","Shuttle to the lift at 09:00","Amenity",2,1,40)],
+        today:{ pool:{venue:null, visitors:null}, crowd:{venue:null, visitors:null},
+                road:{venue:{v:"Snow chains advised",tone:"warn",at:t(6)}, visitors:null}, price:{venue:null, visitors:null} },
+        price:{adv:1200000, paid:null},
+        rules:[["Families",1],["Women's groups",1],["Men's groups",1],["Corporate",1],["Alcohol",0],["Pets",1]],
+        fit:{kidPool:"No pool", shade:"n/a", noise:"Quiet", parking:"Free", halal:"Yes"},
+        reports:[], fakes:[], summary:null }
+    ],
+    ownerBookings:[
+      {ref:"CJ-4821", guest:"Dilshod R.", party:"4 adults", dates:"Sat 19 – Sun 20 Dec", deposit:285000, state:"Held until check-in"},
+      {ref:"CJ-4790", guest:"Madina Y.", party:"2 adults, 3 kids", dates:"Sat 5 – Sun 6 Dec", deposit:285000, state:"Released to venue"},
+      {ref:"CJ-4755", guest:"Akmal S.", party:"2 adults, 2 kids", dates:"Sat 28 – Sun 29 Nov", deposit:285000, state:"Refunded · pool closed (claim upheld)"}],
+    pastTrips:[{venue:"avenue", dates:"Sat 17 – Sun 18 Oct 2026", note:"Report submitted · Verified visit"}]
+  };
+}
+function makeState(){
+  const d = makeData();
+  return Object.assign(d, {
+    filter:"all", q:"Charvak weekend for family of 4", compare:["oromgohi","avenue","pine"],
+    showHidden:{}, me:{name:"Nodira Karimova", visits:2, reports:2},
+    bookings:[], claims:[], visit:null, scanning:false, checkinVenue:null, lastReport:null,
+    claimed:false, codeSent:false, codeError:"", promoted:false, closures:[], bookingErr:""
+  });
+}
+let S = makeState();
+const V = id => S.venues.find(v => v.id === id);
+
+/* ---------- Reality Score (brief §12A.4, weights are assumptions) ---------- */
+const WEIGHTS = [["promises","Promises kept",.4],["photo","Photo match",.3],["reports","Recent verified reports",.2],["sentiment","Review sentiment",.1]];
+function promiseRate(v){ let k = 0, n = 0; v.promises.forEach(p => { k += p.kept; n += p.kept + p.broken; }); return n ? k / n * 100 : 0; }
+function components(v){ return {promises:promiseRate(v), photo:v.gap == null ? 0 : 100 - v.gap, reports:v.comp.reports, sentiment:v.comp.sentiment}; }
+function score(v){
+  if (v.visits < 5) return null; // shortcut: fixed 5-visit threshold, tune with real data
+  const c = components(v);
+  return Math.round(WEIGHTS.reduce((s, [k,,w]) => s + c[k] * w, 0));
+}
+const tone = s => s == null ? "nv" : s >= 80 ? "good" : s >= 65 ? "warn" : "bad";
+(function selfCheck(){
+  const d = makeData(), g = id => d.venues.find(v => v.id === id);
+  console.assert(score(g("oromgohi")) === 94, "Oromgohi should score 94", score(g("oromgohi")));
+  console.assert(score(g("avenue")) === 87, "Avenue Park should score 87", score(g("avenue")));
+  console.assert(score(g("pine")) === 58, "Pine Dacha should score 58", score(g("pine")));
+  console.assert(score(g("lodge")) === null, "Lodge (3 visits) should be Not yet verified");
+})();
+
+/* ---------- small renderers ---------- */
+const chip = (text, t = "") => `<span class="chip ${t}">${text}</span>`;
+function scoreBadge(v){
+  const s = score(v);
+  if (s == null) return `<div class="sb nv"><b>Not yet verified</b><small>${v.visits} verified visits</small></div>`;
+  return `<div class="sb ${tone(s)}">${s < 65 ? '<span class="caution">Caution</span>' : ""}<b>${s}<span>/100</span></b><small>${v.visits} verified visits</small></div>`;
+}
+function ring(v){
+  const s = score(v);
+  return s == null ? `<div class="ring nv" style="--v:${v.visits / 5 * 100}"><div>Not yet verified</div></div>`
+                   : `<div class="ring ${tone(s)}" style="--v:${s}"><div>${s}</div></div>`;
+}
+function todayChips(v){
+  return ["pool","crowd"].map(k => {
+    const vis = v.today[k].visitors;
+    if (!vis) return "";
+    if (!fresh(vis.at)) return chip(`${LABEL[k]}: not recently confirmed`, "stale");
+    return chip(`${LABEL[k]} ${vis.v} · ${ago(vis.at)}`, vis.tone);
+  }).join("");
+}
+function todayRow(v, k){
+  const {venue:ven, visitors:vis} = v.today[k];
+  const conflict = vis && ven && fresh(vis.at) && vis.v !== ven.v;
+  let main;
+  if (!vis) main = `<p class="tv none">No recent reports — we won't guess.</p>`;
+  else if (!fresh(vis.at)) main = `<p class="tv stale"><span class="dot"></span>Not recently confirmed <span>· last report “${vis.v}”, ${ago(vis.at)}</span></p>`;
+  else main = `<p class="tv"><span class="dot ${vis.tone}"></span>Visitors confirm: <b>${vis.v}</b> <span class="muted">(${vis.n} report${vis.n > 1 ? "s" : ""}, ${ago(vis.at)})</span></p>`;
+  const vs = k === "crowd" ? `<p class="vs">Crowd comes from visitors only</p>`
+    : ven ? `<p class="vs">Venue says: ${ven.v} · ${ago(ven.at)} <span class="zero">no weight in score</span></p>`
+          : `<p class="vs">Venue says: ${chip("no response","stale")}</p>`;
+  return `<div class="trow ${conflict ? "conflict" : ""}"><div class="tk">${LABEL[k]}${conflict ? chip("Conflict","bad") : ""}</div><div>${main}${vs}</div></div>`;
+}
+const promiseBar = p => {
+  const n = p.kept + p.broken, r = n ? p.kept / n * 100 : 0;
+  return `<div class="bar ${n ? tone(r) : ""}"><i style="width:${r}%"></i></div>`;
+};
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  explore:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  compare:'<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/>',
+  qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  trips:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  dash:'<path d="M4 14a8 8 0 1 1 16 0"/><path d="m12 14 4-4"/><path d="M4 18h16"/>',
+  today:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  fix:'<path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3z"/><path d="m5 5 3 3"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'
+};
+const LOGO = `<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><path d="M5 23 12.5 11l4 6 3-4.5L27 23z" fill="var(--accent-ink)" opacity=".35"/><path d="m10.5 17.5 4 4 8-9" stroke="var(--accent-ink)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* ---------- shell ---------- */
+function header(owner){
+  return `<header class="top"><div class="top-in pad">
+    <div class="brand">${LOGO}<div><b>ChinJoy</b><small>Charvak &amp; Bostanliq</small></div></div>
+    <nav class="seg" aria-label="Demo role switch"><a href="#home" ${owner ? "" : 'aria-current="page"'}>Traveller</a><a href="#owner" ${owner ? 'aria-current="page"' : ""}>Venue owner</a></nav>
+  </div><div class="demo-strip pad"><span class="tag">DEMO</span>Demo data — not real venues, reviews or scores.</div></header>`;
+}
+function nav(owner, route){
+  const items = owner
+    ? [["owner","Dashboard","dash"],["owner-today","Today","today"],["owner-fixit","Fix-it","fix"],["owner-reports","Reports","chat"],["owner-more","More","more"]]
+    : [["home","Explore","explore"],["compare","Compare","compare"],["checkin","Check-in","qr"],["trips","My trips","trips"]];
+  const base = route.match(/^(venue|book)-/) ? "home" : route === "report" || route === "thanks" ? "checkin" : route === "claim" || route === "booked" ? "trips"
+             : ["owner-promises","owner-bookings","owner-qr","owner-plan"].includes(route) ? "owner-more" : route;
+  return `<nav class="nav" aria-label="Main">${items.map(([h,l,i]) => `<a href="#${h}" ${base === h ? 'aria-current="page"' : ""}>${icon(ICONS[i])}${l}</a>`).join("")}</nav>`;
+}
+
+/* ---------- traveller screens ---------- */
+const FILTERS = [["all","All"],["pool","Pool open today"],["lowgap","Verified low gap"],["family","Family"],["dacha","Dacha"],["price","Under 1.5M UZS"]];
+function matches(v){
+  const f = S.filter, pool = v.today.pool.visitors;
+  if (f === "pool" && !(pool && fresh(pool.at) && pool.tone === "good")) return false;
+  if (f === "lowgap" && !(v.gap != null && v.gap <= 20 && score(v) != null)) return false;
+  if (f === "family" && !v.rules.find(r => r[0] === "Families" && r[1])) return false;
+  if (f === "dacha" && v.type !== "Dacha") return false;
+  if (f === "price" && v.price.adv > 1500000) return false;
+  const words = S.q.toLowerCase().split(/\W+/).filter(w => w.length >= 4);
+  if (!words.length) return true;
+  const hay = (v.name + " " + v.zone + " " + v.type + " " + v.rules.filter(r => r[1]).map(r => r[0]).join(" ")).toLowerCase();
+  return words.some(w => hay.includes(w.replace(/ies$/, "")));
+}
+function venueList(){
+  const list = S.venues.filter(matches).sort((a, b) => (score(b) ?? -1) - (score(a) ?? -1));
+  if (!list.length) return `<div class="card flat"><p class="muted">No stays match this filter. Try “All”.</p></div>`;
+  return `<p class="eyebrow">Trust-ranked stays (${list.length})</p>` + list.map(v => `
+    <article class="vcard">
+      <a class="vimg" href="#venue-${v.id}" aria-label="Open ${v.name}"><img src="${v.img.ad}" alt="" loading="lazy"><span class="ph-tag">Venue ad · stock photo</span>${v.id === "pine" && S.promoted ? '<span class="promo-tag">Promoted · not in score</span>' : ""}</a>
+      <div class="vbody">
+        <div class="vtop"><div><h3><a href="#venue-${v.id}" style="color:inherit;text-decoration:none">${v.name}</a></h3><p class="muted" style="font-size:.82rem">${v.type} · ${v.zone} · ${v.km} km from Tashkent</p></div>${scoreBadge(v)}</div>
+        <div class="row">${todayChips(v) || chip("No recent reports — we won't guess.","stale")}</div>
+        <div class="between"><span class="price">${uzs(v.price.adv)}<small> / night</small></span>${score(v) != null ? chip("Guarantee eligible","accent") : chip("Not yet verified — be among the first visitors to confirm.","stale")}</div>
+        <div class="between"><label class="cmp-toggle"><input type="checkbox" data-cmp="${v.id}" ${S.compare.includes(v.id) ? "checked" : ""}> Compare</label><a class="btn sm primary" href="#venue-${v.id}">Inspect venue</a></div>
+      </div>
+    </article>`).join("");
+}
+function T1(){
+  return `<div class="pad stack" style="gap:12px">
+    <div class="search">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" type="search" value="${esc(S.q)}" aria-label="Search stays"></div>
+    <div class="filters" role="group" aria-label="Filters">${FILTERS.map(([k,l]) => `<button type="button" data-act="filter" data-f="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join("")}</div>
+    <div class="ticker"><span>Road Tashkent → Charvak: <b>clear</b> · 3 visitor reports, 1 h ago</span><span>Charvak weather: −2 °C, sunny · Chimgan: snow on upper road</span></div>
+  </div>
+  <div class="pad stack" id="vlist" style="gap:12px">${venueList()}</div>`;
+}
+
+function T2(id){
+  const v = V(id); if (!v) return T1();
+  const s = score(v), c = components(v), hidden = !!S.showHidden[v.id];
+  const closures = S.closures.filter(x => x.venue === v.id);
+  return `<div class="pad stack" style="gap:14px">
+    <a class="back" href="#home">← All stays</a>
+    <div class="big-score">${ring(v)}<div style="min-width:0"><h1>${v.name}</h1><p class="muted" style="font-size:.84rem">${v.type} · ${v.zone} · ${v.km} km from Tashkent</p>
+      <p style="font-size:.82rem;margin-top:4px">${s == null ? "Not yet verified — be among the first visitors to confirm." : `Trust score, based on <b>${v.visits} verified visits</b> (last 90 days)`}</p></div></div>
+
+    <section class="card" aria-labelledby="today-h">
+      <div class="sec-h"><h2 id="today-h">Today</h2><span class="label-demo">Demo</span></div>
+      <div>${["pool","crowd","road","price"].map(k => todayRow(v, k)).join("")}</div>
+      ${closures.map(x => `<p class="note">Scheduled closure (venue promise): ${x.item} · ${x.from} – ${x.to}</p>`).join("")}
+    </section>
+
+    ${v.img.visitor ? `<section class="card" aria-labelledby="gap-h">
+      <div class="sec-h"><h2 id="gap-h">Ad vs today's visitor photo</h2><span class="label-demo">AI-matched · Demo</span></div>
+      <div class="gap"><img src="${v.img.visitor}" alt="Newest verified visitor photo"><div class="gap-top"><img src="${v.img.ad}" alt="Photo from the venue's ad"></div><div class="gap-line"></div>
+        <span class="gl l">Venue ad</span><span class="gl r">Verified visitor · ${ago(v.visitorAt)}</span>
+        <input type="range" id="gap-${v.id}" min="0" max="100" value="50" data-gap aria-label="Slide to compare the ad photo with the visitor photo"></div>
+      <div class="gap-pct"><b class="${tone(100 - v.gap)}" style="color:var(--${tone(100 - v.gap) === "nv" ? "stale" : tone(100 - v.gap)})">${v.gap}%</b><span class="muted" style="font-size:.84rem">reality gap</span></div>
+      <p style="font-size:.86rem">${v.gapNote}</p>
+      <p class="note">Visitor photos only through the in-app camera with time and location check. Stock photos stand in for demo.</p>
+    </section>` : `<section class="card flat"><h2>Ad vs today's visitor photo</h2><p class="muted" style="font-size:.86rem">No verified visitor photos yet.</p></section>`}
+
+    <section class="card" aria-labelledby="pr-h">
+      <div class="sec-h"><h2 id="pr-h">Promises</h2><span class="muted num" style="font-size:.84rem">${pct(promiseRate(v))} kept</span></div>
+      <div>${v.promises.map(p => `<div class="prom"><div class="prom-h"><span>${esc(p.text)}</span><span>${p.kept} of ${p.kept + p.broken} kept</span></div>${promiseBar(p)}<span class="note">${p.cat} · last confirmed ${ago(p.last)}</span></div>`).join("")}</div>
+    </section>
+
+    <section class="card" aria-labelledby="sb-h">
+      <div class="sec-h"><h2 id="sb-h">How the score is made</h2><span class="label-demo">Weights are assumptions</span></div>
+      ${s == null ? `<p class="muted" style="font-size:.86rem">Fewer than 5 verified visits, so we show no number. ${v.visits} of 5 so far.</p>` :
+      `<div class="breakdown">${WEIGHTS.map(([k,l,w]) => `<span>${l} <span class="muted">· ${w * 100}%</span></span><b class="num">${Math.round(c[k])}</b><div class="bar ${tone(c[k])}"><i style="width:${c[k]}%"></i></div>`).join("")}</div>
+      <p style="font-size:.86rem">= <b>${s}</b>, based on ${v.visits} verified visits (last 90 days). Recent visits count more.</p>`}
+      <p class="note">Venue claims and promoted listings carry zero weight.</p>
+    </section>
+
+    <section class="card" aria-labelledby="hr-h">
+      <h2 id="hr-h">House rules · who it's for</h2>
+      <div class="rules">${v.rules.map(([l,ok]) => `<span><b class="${ok ? "yes" : "no"}">${ok ? "✓" : "✕"}</b>${l}</span>`).join("")}</div>
+    </section>
+
+    ${v.summary ? `<section class="card ai"><div class="sec-h"><h2>AI summary</h2><span class="label-demo">Pre-written · Demo</span></div><p>${v.summary}</p><p class="note">Built from verified reports only.</p></section>` : ""}
+
+    <section class="card" aria-labelledby="rep-h">
+      <div class="sec-h"><h2 id="rep-h">Verified reports</h2>${v.fakes.length ? `<button type="button" class="switch" data-act="toggleFake" data-id="${v.id}" aria-pressed="${hidden}"><i></i>AI-hidden (${v.fakes.length})</button>` : `<span class="note">0 hidden</span>`}</div>
+      <div>${v.reports.length ? v.reports.map(r => `<div class="rep"><div class="rep-meta"><b>${esc(r.who)}</b>${chip("✓ " + r.proof,"good")}<span>${ago(r.at)}</span></div><p style="font-size:.9rem">${esc(r.text)}</p>${r.reply ? `<div class="reply"><b>Venue replied:</b> ${esc(r.reply)}</div>` : ""}</div>`).join("")
+        : `<p class="muted" style="font-size:.86rem">No verified reports yet.</p>`}</div>
+      ${hidden ? `<div class="fake"><div class="row">${v.fakeFlags.map(f => chip(f,"bad")).join("")}</div>${v.fakes.map(f => `<div><div class="rep-meta"><b>${esc(f.who)}</b><span>unverified · ${ago(f.at)}</span></div><p>${esc(f.text)}</p></div>`).join("")}<p class="note">Hidden from the score. Same photo posted by all 3 accounts within 20 minutes.</p></div>` : ""}
+    </section>
+
+    <div class="stack">
+      ${score(v) != null ? `<a class="btn primary block" href="#book-${v.id}">Book with Match Guarantee</a>` : ""}
+      <a class="btn block" href="#checkin" data-act="setCheckin" data-id="${v.id}">Were you there? Confirm in 60 seconds.</a>
+    </div>
+  </div>`;
+}
+
+function T3(){
+  const vs = S.compare.map(V).filter(Boolean);
+  if (vs.length < 2) return `<div class="pad stack"><h1>Compare</h1><div class="card flat"><p class="muted">Tick “Compare” on 2–3 stays on the Explore tab.</p><a class="btn sm" href="#home">Go to Explore</a></div></div>`;
+  const cell = (v, k) => { const vis = v.today[k].visitors; return !vis ? '<span class="muted">No recent reports</span>' : fresh(vis.at) ? `<span class="dot ${vis.tone}"></span> ${vis.v}` : '<span class="muted">Not recently confirmed</span>'; };
+  const rows = [
+    ["Trust score", v => score(v) ?? '<span class="muted">Not yet verified</span>'],
+    ["Verified visits (90 d)", v => v.visits],
+    ["Promises kept", v => pct(promiseRate(v))],
+    ["Price advertised", v => uzs(v.price.adv)],
+    ["Price visitors paid", v => v.price.paid == null ? '<span class="muted">No receipts</span>' : v.price.paid > v.price.adv ? `<b style="color:var(--bad)">${uzs(v.price.paid)}</b>` : uzs(v.price.paid)],
+    ["Pool today", v => cell(v,"pool")],
+    ["Crowd today", v => cell(v,"crowd")],
+    ["Kid-safe pool", v => v.fit.kidPool], ["Shade", v => v.fit.shade], ["Noise", v => v.fit.noise], ["Parking", v => v.fit.parking], ["Halal food", v => v.fit.halal]
+  ];
+  return `<div class="pad stack" style="gap:12px"><h1>Compare</h1><p class="muted" style="font-size:.84rem">Side by side, from verified visits only. Scroll the table sideways on a phone.</p>
+    <div class="tbl-wrap"><table><thead><tr><th></th>${vs.map(v => `<th><a href="#venue-${v.id}">${v.name}</a></th>`).join("")}</tr></thead>
+    <tbody>${rows.map(([l,f]) => `<tr><th scope="row">${l}</th>${vs.map(v => `<td>${f(v)}</td>`).join("")}</tr>`).join("")}
+    <tr><th scope="row"></th>${vs.map(v => `<td>${score(v) != null ? `<a class="btn sm primary" href="#book-${v.id}">Book</a>` : ""}</td>`).join("")}</tr></tbody></table></div></div>`;
+}
+
+const DEPOSIT_RATE = 0.3; // assumption: 30% venue-funded deposit
+function T4(id){
+  const v = V(id); if (!v || score(v) == null) return T1();
+  const total = v.price.adv, dep = total * DEPOSIT_RATE;
+  return `<div class="pad stack" style="gap:14px">
+    <a class="back" href="#venue-${v.id}">← ${v.name}</a>
+    <h1>Book with Match Guarantee</h1>
+    <form class="card" data-form="book" data-id="${v.id}">
+      <dl class="kv"><dt>Stay</dt><dd>${v.name}</dd><dt>Guest</dt><dd>Nodira Karimova</dd><dt>Party</dt><dd>2 adults · 2 kids</dd><dt>Dates</dt><dd>Sat 19 – Sun 20 Dec 2026 · 1 night</dd>
+      <dt>Listed price</dt><dd>${uzs(total)}</dd><dt>Deposit now</dt><dd>${uzs(dep)}</dd></dl>
+      ${v.price.paid > v.price.adv ? `<p class="note" style="color:var(--warn)">${v.today.price.visitors ? "Recent visitors paid more than listed." : ""} If you're charged more than ${uzs(total)}, that's a broken promise and the guarantee covers it.</p>` : ""}
+      <p class="quote">Your deposit is held until check-in. If a promise listed on this page is broken and you report it within 24 hours, you get it back.</p>
+      <div><p class="eyebrow" style="margin-bottom:6px">Covered (checkable promises)</p><ul style="margin:0;padding-left:18px;font-size:.86rem">${v.promises.map(p => `<li>${esc(p.text)}</li>`).join("")}<li>Room type or number differs from the listing</li><li>Price higher than listed</li></ul></div>
+      <div><p class="eyebrow" style="margin-bottom:6px">Not covered</p><p style="font-size:.86rem">Taste (“not luxurious enough”), weather, anything not promised.</p></div>
+      <ol class="steps"><li><i>1</i><span>Report within 24 h of arrival, with a photo</span></li><li><i>2</i><span>Venue may respond within a few hours</span></li><li><i>3</i><span>A ChinJoy moderator decides, using the promise list and recent verified reports</span></li><li><i>4</i><span>Refund comes from the deposit the venue funded</span></li></ol>
+      <label class="check-line"><input type="checkbox" id="book-terms" required> I've read what the guarantee covers.</label>
+      ${S.bookingErr ? `<p class="err">${S.bookingErr}</p>` : ""}
+      <button class="btn primary block" type="submit">Confirm guaranteed booking</button>
+      <p class="note">Demo: no payment is taken. Deposit share is an assumption (30%).</p>
+    </form></div>`;
+}
+
+function T5(){
+  const b = S.bookings[S.bookings.length - 1];
+  if (!b) return `<div class="pad stack"><div class="card flat"><p class="muted">No booking yet.</p><a class="btn sm" href="#home">Find a stay</a></div></div>`;
+  const v = V(b.venue), pool = v.today.pool.visitors;
+  return `<div class="pad stack" style="gap:14px">
+    <div class="hero-ok"><div class="badge">✓</div><h1>Booking confirmed</h1><p class="muted">Reference <span class="mono">${b.ref}</span></p></div>
+    <div class="card"><dl class="kv"><dt>Stay</dt><dd>${v.name}</dd><dt>Dates</dt><dd>${b.dates}</dd><dt>Deposit held</dt><dd>${uzs(b.deposit)}</dd><dt>Venue phone</dt><dd class="mono">+998 90 123 45 67</dd></dl>
+      <p style="font-size:.86rem"><b>On arrival:</b> scan the QR at reception. That proves your visit and starts your 24-hour guarantee window.</p></div>
+    <div class="stack"><p class="eyebrow">The bot will message you the evening before</p>
+      <div class="bubble"><b>ChinJoy bot · Fri 18:00</b>Planning ${v.name} tomorrow? Last confirmed: pool ${pool ? pool.v + " (" + pool.n + " reports, " + ago(pool.at) + ")" : "no recent reports"}.</div></div>
+    <a class="btn primary block" href="#checkin" data-act="setCheckin" data-id="${v.id}">Demo: I've arrived, check in</a>
+    <a class="btn block" href="#trips">My trips</a></div>`;
+}
+
+const qrCode = v => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${v.id.slice(0,4).toUpperCase()}-${p(d.getMonth() + 1)}${p(d.getDate())}-${(hash(v.id + d.toDateString()) % 1296).toString(36).toUpperCase().padStart(2,"0")}`; };
+function hash(s){ let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; }
+function T6(){
+  const vid = S.checkinVenue || (S.bookings.length ? S.bookings[S.bookings.length - 1].venue : "pine");
+  const v = V(vid), vis = S.visit && S.visit.venue === vid ? S.visit : null;
+  const q = (key, text, opts) => `<div class="q"><p>${text}</p><div class="opts">${opts.map(([val,l,c]) => `<button type="button" class="${c}" data-act="ans" data-q="${key}" data-v="${val}" aria-pressed="${vis && vis.answers[key] === val}">${l}</button>`).join("")}</div></div>`;
+  const done = vis && ["pool","crowd","price"].every(k => vis.answers[k]);
+  return `<div class="pad stack" style="gap:14px">
+    <h1>Check in on arrival</h1>
+    <label class="field">Where are you?<select id="ci-venue">${S.venues.map(x => `<option value="${x.id}" ${x.id === vid ? "selected" : ""}>${x.name}</option>`).join("")}</select></label>
+    ${!vis ? `<div class="card" style="align-items:stretch">
+        <div class="scanbox ${S.scanning ? "on" : ""}">${S.scanning ? '<span class="muted">Scanning…</span>' : icon(ICONS.qr).replace("<svg", '<svg style="width:64px;height:64px;stroke:var(--accent);fill:none;stroke-width:1.5"')}</div>
+        <p style="text-align:center;font-size:.86rem">Point the camera at the QR code at reception. It changes every day.</p>
+        <button type="button" class="btn primary block" data-act="scan" ${S.scanning ? "disabled" : ""}>Scan QR at reception</button>
+        <p class="note" style="text-align:center">Demo: the scan is simulated.</p></div>`
+    : `<div class="card"><div class="row">${chip("✓ Proof of visit created","good")}</div>
+        <dl class="kv"><dt>QR code</dt><dd class="mono">${qrCode(v)}</dd><dt>Time</dt><dd>${new Date(vis.at).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}</dd><dt>Location</dt><dd>Within 300 m ✓</dd></dl></div>
+      <section class="card"><h2>Three quick questions</h2>
+        ${q("pool","Is the pool open right now?",[["open","Open","g"],["closed","Closed","b"]])}
+        ${q("crowd","How crowded is it?",[["Quiet","Quiet","n"],["Moderate","Moderate","n"],["Busy","Busy","n"]])}
+        ${q("price","Is the price as listed?",[["yes","Yes","g"],["no","No, I paid more","b"]])}
+      </section>
+      <a class="btn primary block" href="#report" ${done ? "" : 'aria-disabled="true" style="opacity:.45;pointer-events:none"'}>Continue to the 60-second report</a>`}
+  </div>`;
+}
+
+const CHECKS = [["match","Room matches the photos?",true],["poolok","Pool open?",true],["broken","Mold, smell or broken AC?",false],["priceok","Price as advertised?",true]];
+function T7(){
+  const vis = S.visit;
+  if (!vis) return `<div class="pad stack"><h1>Quick report</h1><div class="card flat"><p class="muted">Scan the reception QR first. Only verified visitors can report.</p><a class="btn sm primary" href="#checkin">Go to check-in</a></div></div>`;
+  const v = V(vis.venue);
+  const yn = (group, key, goodVal) => [["yes","Yes"],["no","No"]].map(([val,l]) => {
+    const good = (val === "yes") === goodVal;
+    return `<button type="button" class="${good ? "g" : "b"}" data-act="${group}" data-k="${key}" data-v="${val}" aria-pressed="${(group === "verdict" ? vis.verdicts : vis.checks)[key] === val}">${l}</button>`; }).join("");
+  return `<form class="pad stack" style="gap:14px" data-form="report">
+    <div class="between"><h1>Quick report</h1><span class="chip accent">≈ 60 s</span></div>
+    <p class="muted" style="font-size:.84rem">${v.name} · verified visit</p>
+    <section class="card"><h2>Did they keep their promises?</h2>
+      ${v.promises.map(p => `<div class="q"><p>${esc(p.text)}</p><div class="opts">${[["yes","✔ Kept","g"],["no","✘ Broken","b"]].map(([val,l,c]) => `<button type="button" class="${c}" data-act="verdict" data-k="${p.id}" data-v="${val}" aria-pressed="${vis.verdicts[p.id] === val}">${l}</button>`).join("")}</div></div>`).join("")}
+    </section>
+    <section class="card"><h2>Four checks</h2>
+      ${CHECKS.map(([k,l,g]) => `<div class="q"><p>${l}</p><div class="opts">${yn("check", k, g)}</div></div>`).join("")}
+    </section>
+    <section class="card"><h2>Photo <span class="muted" style="font-weight:400">(optional)</span></h2>
+      <label class="field">Take a photo in the app<input type="file" id="rep-photo" accept="image/*" capture="environment"></label>
+      ${vis.photo ? `<img class="thumb" src="${vis.photo}" alt="Your photo">` : ""}
+      <p class="note">Photos get a time and location check. Please avoid children's faces.</p>
+      <label class="field">Anything else? <textarea id="rep-text" placeholder="What should the next family know?">${esc(vis.text || "")}</textarea></label>
+    </section>
+    <button class="btn primary block" type="submit">Submit verified report</button>
+  </form>`;
+}
+
+function T8(){
+  const lr = S.lastReport;
+  if (!lr) return `<div class="pad stack"><div class="card flat"><p class="muted">Submit a report after check-in to see this screen.</p><a class="btn sm" href="#checkin">Go to check-in</a></div></div>`;
+  const v = V(lr.venue), level = S.me.visits >= 3;
+  return `<div class="pad stack" style="gap:14px">
+    <div class="hero-ok"><div class="badge">✓</div><h1>Verified visit ✔</h1><p class="muted">Thank you, ${S.me.name.split(" ")[0]}. Your report is live.</p>
+      ${level ? chip("★ Verified reporter","accent") : chip(`${S.me.visits} of 3 visits to Verified reporter`,"accent")}</div>
+    <section class="card"><h2>What your report changed</h2>
+      <dl class="kv"><dt>Verified visits</dt><dd>${lr.visitsBefore} → ${v.visits}</dd><dt>Promises kept</dt><dd>${pct(lr.rateBefore)} → ${pct(promiseRate(v))}</dd><dt>Trust score</dt><dd>${lr.scoreBefore ?? "—"} → ${score(v) ?? "Not yet verified"}</dd></dl>
+      <p class="eyebrow" style="margin-top:4px">Today card for the next family</p>
+      <div>${["pool","crowd","price"].map(k => todayRow(v, k)).join("")}</div>
+    </section>
+    <a class="btn primary block" href="#venue-${v.id}">See the venue page</a><a class="btn block" href="#trips">My trips</a></div>`;
+}
+
+function T9(){
+  const me = S.me, level = me.visits >= 3;
+  return `<div class="pad stack" style="gap:14px">
+    <div class="card"><div class="between"><div><h1 style="font-size:1.1rem">${me.name}</h1><p class="muted" style="font-size:.82rem">Signed in with Telegram</p></div>${level ? chip("★ Verified reporter","accent") : chip("Visitor","")}</div>
+      <div class="tiles"><div class="tile"><b>${me.visits}</b><small>Verified visits</small></div><div class="tile"><b>${me.reports}</b><small>Reports submitted</small></div></div></div>
+    <section class="stack"><p class="eyebrow">Upcoming</p>
+      ${S.bookings.length ? S.bookings.slice().reverse().map(b => { const v = V(b.venue); return `<div class="card"><div class="between"><h3>${v.name}</h3><span class="mono" style="font-size:.78rem">${b.ref}</span></div><p class="muted" style="font-size:.84rem">${b.dates} · deposit ${uzs(b.deposit)} · ${b.state}</p>
+        <div class="row"><a class="btn sm" href="#checkin" data-act="setCheckin" data-id="${v.id}">Check in</a><a class="btn sm" href="#claim" data-act="setClaim" data-ref="${b.ref}">Report a broken promise</a></div></div>`; }).join("")
+        : `<div class="card flat"><p class="muted" style="font-size:.86rem">No upcoming trips. <a href="#home">Find a stay</a></p></div>`}
+    </section>
+    ${S.claims.length ? `<section class="stack"><p class="eyebrow">Guarantee claims</p>${S.claims.map(c => `<a class="card" href="#claim" data-act="setClaim" data-ref="${c.ref}" style="text-decoration:none;color:inherit"><div class="between"><h3>${V(c.venue).name}</h3>${chip(c.step >= 4 ? "Refunded" : "In progress", c.step >= 4 ? "good" : "warn")}</div><p class="muted" style="font-size:.84rem">${esc(c.promise)}</p></a>`).join("")}</section>` : ""}
+    <section class="stack"><p class="eyebrow">Past trips</p>${S.pastTrips.map(t => `<div class="card"><h3>${V(t.venue).name}</h3><p class="muted" style="font-size:.84rem">${t.dates}</p>${chip("✓ " + t.note,"good")}</div>`).join("")}</section>
+  </div>`;
+}
+
+function T10(){
+  const ref = S.claimRef || (S.bookings[S.bookings.length - 1] || {}).ref;
+  const b = S.bookings.find(x => x.ref === ref);
+  if (!b) return `<div class="pad stack"><h1>Guarantee claim</h1><div class="card flat"><p class="muted">Claims work for stays booked with Match Guarantee.</p><a class="btn sm primary" href="#home">Find a stay</a></div></div>`;
+  const v = V(b.venue), c = S.claims.find(x => x.ref === ref);
+  if (c){
+    const st = [["Claim submitted","Photo and broken promise received"],["Venue responded", c.step >= 2 ? "“Pool is being cleaned until Sunday.”" : "Venue has a few hours to respond"],["Moderator decision", c.step >= 3 ? "Upheld: matches 2 recent verified reports" : "Checked against the promise list"],["Refund", c.step >= 4 ? uzs(b.deposit) + " returned from the venue's deposit" : "Paid from the held deposit if upheld"]];
+    return `<div class="pad stack" style="gap:14px"><a class="back" href="#trips">← My trips</a><h1>Guarantee claim</h1>
+      <div class="card"><p class="muted" style="font-size:.84rem">${v.name} · <span class="mono">${b.ref}</span></p><p><b>Broken promise:</b> ${esc(c.promise)}</p>
+      <ol class="steps">${st.map(([t,s],i) => `<li class="${c.step > i ? "done" : c.step === i ? "now" : ""}"><i>${c.step > i ? "✓" : i + 1}</i><span>${t}<small>${s}</small></span></li>`).join("")}</ol>
+      <p class="note">Demo: steps advance automatically.</p></div></div>`;
+  }
+  return `<form class="pad stack" style="gap:14px" data-form="claim" data-ref="${b.ref}"><a class="back" href="#trips">← My trips</a><h1>Report a broken promise</h1>
+    <p class="muted" style="font-size:.84rem">${v.name} · within 24 h of arrival · deposit ${uzs(b.deposit)} held</p>
+    <section class="card"><h2>Which promise was broken?</h2>
+      ${v.promises.map((p,i) => `<label class="check-line"><input type="radio" name="promise" value="${esc(p.text)}" ${i === 0 ? "checked" : ""}> ${esc(p.text)}</label>`).join("")}
+      <label class="check-line"><input type="radio" name="promise" value="Price higher than listed"> Price higher than listed</label></section>
+    <section class="card"><label class="field">Photo evidence<input type="file" id="claim-photo" accept="image/*" capture="environment"></label><p class="note">Required in the real app. Optional in this demo.</p></section>
+    <button class="btn primary block" type="submit">Submit claim</button></form>`;
+}
+
+/* ---------- owner screens (owner of Bostanliq Pine Dacha) ---------- */
+const OV = () => V("pine");
+function O1(){
+  return `<form class="pad stack" style="gap:14px" data-form="ownerClaim">
+    <h1>Claim your venue</h1><p class="muted" style="font-size:.86rem">Owners confirm Today status, manage promises and answer reports. Nobody can buy a better score.</p>
+    <section class="card">
+      <label class="field">Find your venue<select id="claim-venue"><option>Bostanliq Pine Dacha · Chimgan foothills</option></select></label>
+      <p style="font-size:.86rem">We send a code to the phone number on the listing: <span class="mono">+998 90 *** ** 47</span></p>
+      ${S.codeSent ? `<label class="field">SMS code<input id="claim-code" inputmode="numeric" maxlength="4" placeholder="4 digits" autocomplete="one-time-code"></label><p class="note">Demo code: 1234</p>`
+                   : `<button type="button" class="btn block" data-act="sendCode">Send SMS code</button>`}
+      <p class="note">Later: match with the Tourism Committee register or Soliq rental registration.</p>
+    </section>
+    ${S.codeSent ? `<label class="check-line"><input type="checkbox" id="claim-terms"> I accept: my promises are public and visitors can verify them.</label>
+      ${S.codeError ? `<p class="err">${S.codeError}</p>` : ""}<button class="btn primary block" type="submit">Claim venue</button>` : ""}
+  </form>`;
+}
+function O2(){
+  const v = OV(), s = score(v), open = v.reports.filter(r => !r.reply).length;
+  const held = S.ownerBookings.filter(b => b.state.startsWith("Held")).reduce((n, b) => n + b.deposit, 0) + S.bookings.filter(b => b.venue === v.id && b.state.startsWith("Held")).reduce((n, b) => n + b.deposit, 0);
+  const poolV = v.today.pool.venue;
+  return `<div class="pad stack" style="gap:14px">
+    <div class="big-score">${ring(v)}<div><p class="eyebrow">Your venue</p><h1 style="font-size:1.1rem">${v.name}</h1><p class="muted" style="font-size:.82rem">Trust score ${s ?? "—"} · <span style="color:var(--bad)">▼ 4 pts vs November</span> <span class="label-demo">demo</span></p></div></div>
+    <div class="banner">${icon(ICONS.chat).replace("<svg", '<svg style="width:20px;height:20px;flex-shrink:0;stroke:var(--accent);fill:none;stroke-width:1.8"')}<div><b>ChinJoy bot:</b> Is the pool open on Saturday? Families are planning now.${poolV && fresh(poolV.at) && Date.now() - poolV.at < H ? " <b>Answered ✓</b>" : ` <a href="#owner-today">Answer in Today status</a>`}</div></div>
+    <div class="tiles">
+      <a class="tile" href="#owner-reports"><b>${v.visits30}</b><small>Verified visits, 30 days</small></a>
+      <a class="tile" href="#owner-promises"><b>${pct(promiseRate(v))}</b><small>Promises kept</small></a>
+      <a class="tile" href="#owner-reports"><b>${open}</b><small>Reports to answer</small></a>
+      <a class="tile" href="#owner-bookings"><b style="font-size:1rem">${uzs(held)}</b><small>Deposits held</small></a>
+    </div>
+    <a class="card" href="#owner-fixit" style="text-decoration:none;color:inherit"><div class="between"><h2>Fix-it report</h2>${chip("2 high priority","bad")}</div><p style="font-size:.86rem">${fixItems(v)[0].line}</p></a>
+    <p class="note" style="text-align:center">Your badge is earned by promises kept — it can't be bought.</p>
+  </div>`;
+}
+function O3(){
+  const v = OV();
+  const item = (k, opts) => { const {venue:ven, visitors:vis} = v.today[k]; const conflict = vis && ven && fresh(vis.at) && vis.v !== ven.v;
+    return `<div class="q ${conflict ? "trow conflict" : ""}" style="${conflict ? "display:flex" : ""}"><div class="between"><p>${LABEL[k]}</p>${conflict ? chip("Conflict with visitors","bad") : ""}</div>
+      <div class="opts">${opts.map(([val,t,c]) => `<button type="button" class="${c}" data-act="ownerToday" data-k="${k}" data-v="${val}" data-t="${t}" aria-pressed="${!!(ven && ven.v === val && Date.now() - ven.at < H)}">${val}</button>`).join("")}</div>
+      <p class="vs">Venue says: ${ven ? `${ven.v} · confirmed by you ${ago(ven.at)}` : "no response"}</p>
+      <p class="vs">Visitors confirm: ${vis ? (fresh(vis.at) ? `${vis.v} (${vis.n} report${vis.n > 1 ? "s" : ""}, latest ${ago(vis.at)})` : "not recently confirmed") : "no recent reports"}</p></div>`; };
+  return `<div class="pad stack" style="gap:14px"><h1>Today status</h1><p class="muted" style="font-size:.84rem">One tap per item. Families see your answer next to what visitors report. Answer before 18:00 so the bot can tell guests.</p>
+    <section class="card">${item("pool",[["Open","good","g"],["Closed for cleaning","bad","b"]])}${item("price",[["As listed","good","g"],["Extra 150 000 UZS fee","warn","b"]])}${item("road",[["Clear","good","g"],["Snow chains advised","warn","b"]])}</section>
+    <form class="card" data-form="closure"><h2>Schedule a seasonal closure</h2><p class="note">Shown to families in advance as a promise they can check.</p>
+      <label class="field">Item<select id="cl-item"><option>Pool</option><option>Sauna</option><option>Whole dacha</option></select></label>
+      <div class="row" style="flex-wrap:nowrap"><label class="field" style="flex:1;min-width:0">From<input id="cl-from" type="date" value="2027-01-10"></label><label class="field" style="flex:1;min-width:0">To<input id="cl-to" type="date" value="2027-01-20"></label></div>
+      <button class="btn sm" type="submit">Add closure</button>
+      ${S.closures.map(x => `<p class="note">✓ ${x.item} · ${x.from} – ${x.to}</p>`).join("")}</form></div>`;
+}
+function O4(){
+  const v = OV();
+  return `<div class="pad stack" style="gap:14px"><a class="back" href="#owner-more">← More</a><h1>Promises</h1><p class="muted" style="font-size:.84rem">Each promise is public. Visitors mark it kept or broken; the guarantee covers it.</p>
+    <section class="card">${v.promises.map(p => `<div class="prom"><label class="field" style="font-weight:400"><span class="note">${p.cat} · ${p.kept} of ${p.kept + p.broken} kept</span><input value="${esc(p.text)}" data-ptext="${p.id}" aria-label="Promise text"></label>${promiseBar(p)}</div>`).join("")}</section>
+    <form class="card" data-form="addPromise"><h2>Add a promise</h2><label class="field">Promise<input id="np-text" placeholder="e.g. Sauna heated by 18:00" required></label>
+      <label class="field">Category<select id="np-cat"><option>Amenity</option><option>Room</option><option>Price</option><option>Rule</option></select></label><button class="btn sm primary" type="submit">Add promise</button></form></div>`;
+}
+function fixItems(v){
+  const p = id => v.promises.find(x => x.id === id), n = x => x.kept + x.broken;
+  const pool = p("p1"), price = p("p3"), quiet = p("p4"), rooms = p("p2");
+  return [
+    {pr:"High", line:`${pct(pool.broken / n(pool) * 100)} of visitors said the heated pool was closed. Pool closed on 2 of the last 4 Saturdays.`, tip:"Confirm the pool in Today status every Friday, or schedule the closure so families know.", photo:true},
+    {pr:"High", line:`${price.broken} of ${n(price)} visitors reported an extra cleaning fee (about 150 000 UZS).`, tip:"Include the fee in your listed price, or stop charging it."},
+    {pr:"Medium", line:`${quiet.broken} of ${n(quiet)} said quiet hours were not respected.`, tip:"Remind guests of quiet hours at check-in."},
+    {pr:"Low", line:`${rooms.broken} of ${n(rooms)} said the rooms did not match the listing.`, tip:"Rooms match for most visitors. Keep photos current."}];
+}
+function O5(){
+  const v = OV();
+  return `<div class="pad stack" style="gap:14px"><h1>Fix-it report</h1><p class="muted" style="font-size:.84rem">From ${v.visits} verified visits this season. Fix these and your score recovers: recent visits count most.</p>
+    <section class="card">${fixItems(v).map(f => `<div class="fix"><div class="row">${chip(f.pr + " priority", f.pr === "High" ? "bad" : f.pr === "Medium" ? "warn" : "")}</div><p class="big">${f.line}</p>${f.photo ? `<img class="thumb" src="${v.img.visitor}" alt="Visitor photo from a recent report">` : ""}<p class="note">${f.tip}</p></div>`).join("")}</section>
+    <p class="label-demo">Demo data</p></div>`;
+}
+function O6(){
+  const v = OV();
+  return `<div class="pad stack" style="gap:14px"><h1>Reports &amp; responses</h1><p class="muted" style="font-size:.84rem">You can't delete reports. You can reply publicly, or appeal with evidence to a moderator.</p>
+    ${v.reports.map((r,i) => `<div class="card"><div class="rep-meta"><b>${esc(r.who)}</b>${chip("✓ " + r.proof,"good")}<span>${ago(r.at)}</span></div><p style="font-size:.9rem">${esc(r.text)}</p>
+      ${r.reply ? `<div class="reply"><b>Your public reply:</b> ${esc(r.reply)}</div>` : `<form class="stack" data-form="reply" data-i="${i}"><label class="field">Public reply<textarea id="reply-${i}" required placeholder="Visible on your venue page"></textarea></label><button class="btn sm primary" type="submit">Post reply</button></form>`}
+      <div class="row">${r.appeal ? chip("Appeal sent to moderator","warn") : `<button type="button" class="btn sm" data-act="appeal" data-i="${i}">Appeal with evidence</button>`}</div></div>`).join("")}
+    <div class="card flat"><h3>${v.fakes.length} reviews hidden by the AI filter</h3><p class="note">Burst posting from unverified accounts. They don't count. Owner and staff phones can't report on their own venue.</p></div></div>`;
+}
+function O7(){
+  const v = OV(), mine = S.bookings.filter(b => b.venue === v.id).map(b => ({ref:b.ref, guest:"Nodira K.", party:"2 adults, 2 kids", dates:b.dates, deposit:b.deposit, state:b.state}));
+  const claims = S.claims.filter(c => c.venue === v.id);
+  return `<div class="pad stack" style="gap:14px"><a class="back" href="#owner-more">← More</a><h1>Bookings &amp; guarantee</h1>
+    ${claims.length ? `<section class="card"><h2>Open claims</h2>${claims.map(c => `<p style="font-size:.86rem"><span class="mono">${c.ref}</span> · ${esc(c.promise)} · ${c.step >= 4 ? "refunded" : c.step >= 3 ? "upheld" : "awaiting decision"}</p>`).join("")}</section>` : ""}
+    <div class="tbl-wrap"><table><thead><tr><th>Ref</th><th>Guest</th><th>Dates</th><th>Deposit</th><th>State</th></tr></thead><tbody>
+    ${mine.concat(S.ownerBookings).map(b => `<tr><td class="mono">${b.ref}</td><td>${b.guest}<br><span class="muted">${b.party}</span></td><td>${b.dates}</td><td>${uzs(b.deposit)}</td><td>${b.state}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">Deposits are funded by the venue and held until check-in. Refunds come from them, not from ChinJoy.</p></div>`;
+}
+function qrSvg(seed){
+  const N = 29; let x = hash(seed) || 1; const rnd = () => (x = Math.imul(x ^ (x >>> 15), 2246822507) >>> 0, x ^= x >>> 13, (x >>> 0) / 4294967296);
+  const finder = (r, c) => [[0,0],[0,N - 7],[N - 7,0]].some(([fr,fc]) => r >= fr && r < fr + 7 && c >= fc && c < fc + 7);
+  const fOn = (r, c) => { for (const [fr,fc] of [[0,0],[0,N - 7],[N - 7,0]]) { const a = r - fr, b = c - fc; if (a >= 0 && a < 7 && b >= 0 && b < 7) return a === 0 || a === 6 || b === 0 || b === 6 || (a >= 2 && a <= 4 && b >= 2 && b <= 4); } return false; };
+  let rects = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (finder(r, c) ? fOn(r, c) : rnd() > .52) rects += `<rect x="${c}" y="${r}" width="1" height="1"/>`;
+  return `<svg class="qr" viewBox="0 0 ${N} ${N}" role="img" aria-label="Demo QR pattern"><g fill="#111">${rects}</g></svg>`;
+}
+function O8(){
+  const v = OV(), code = qrCode(v);
+  return `<div class="pad stack" style="gap:14px"><a class="back" href="#owner-more">← More</a><h1>QR for reception</h1>
+    <div class="card" style="align-items:center;text-align:center">${qrSvg(code)}<p class="mono" style="font-size:1rem;font-weight:600">${code}</p><p class="note">Today's code. A new one is issued at 00:00. Demo pattern, not scannable.</p></div>
+    <section class="card"><h2>Instructions for guests</h2><ol style="margin:0;padding-left:18px;font-size:.86rem;display:flex;flex-direction:column;gap:4px"><li>Open ChinJoy in Telegram.</li><li>Tap Check-in and scan this code.</li><li>Answer three one-tap questions.</li></ol>
+      <p class="note">ChinJoy also checks location (within about 300 m) and time on site. One report per visit.</p></section></div>`;
+}
+function O9(){
+  return `<div class="pad stack" style="gap:14px"><a class="back" href="#owner-more">← More</a><h1>Plan &amp; billing</h1>
+    <section class="card"><div class="between"><h2>Venue tools</h2>${chip("Current plan","accent")}</div><p class="price" style="font-size:1.1rem">290 000 UZS <small>/ month</small></p>
+      <ul style="margin:0;padding-left:18px;font-size:.86rem"><li>Fix-it report</li><li>Today confirmations through the bot</li><li>Promises manager and public replies</li><li>Daily reception QR</li></ul><p class="note">Price is an assumption for the demo.</p></section>
+    <section class="card"><h2>Commission</h2><p style="font-size:.86rem">8% on bookings made with Match Guarantee <span class="label-demo">assumption</span></p></section>
+    <section class="card"><div class="between"><h2>Promoted listing</h2><button type="button" class="switch" data-act="promo" aria-pressed="${S.promoted}"><i></i>${S.promoted ? "On" : "Off"}</button></div>
+      <p style="font-size:.86rem">Always labelled “Promoted” and never affects your Trust score or ranking.</p></section>
+    <div class="tbl-wrap"><table><thead><tr><th>Invoice</th><th>Amount</th><th>Status</th></tr></thead><tbody><tr><td>Nov 2026</td><td>290 000 UZS</td><td>Paid</td></tr><tr><td>Oct 2026</td><td>290 000 UZS</td><td>Paid</td></tr></tbody></table></div>
+    <p class="note" style="text-align:center">There is no option to buy a badge.</p></div>`;
+}
+function OMore(){
+  return `<div class="pad stack" style="gap:14px"><h1>More</h1><nav class="card menu">
+    <a href="#owner-promises"><span>Promises<small>Add and edit what you promise</small></span>›</a>
+    <a href="#owner-bookings"><span>Bookings &amp; guarantee<small>Deposits held, claims, refunds</small></span>›</a>
+    <a href="#owner-qr"><span>QR for reception<small>Today's rotating code</small></span>›</a>
+    <a href="#owner-plan"><span>Plan &amp; billing<small>Tools, commission, promoted listing</small></span>›</a></nav>
+    <p class="note">Insights (crowd patterns, area prices) come in a later version.</p></div>`;
+}
+
+/* ---------- router ---------- */
+const ROUTES = {home:T1, compare:T3, booked:T5, checkin:T6, report:T7, thanks:T8, trips:T9, claim:T10,
+  owner:O2, "owner-today":O3, "owner-promises":O4, "owner-fixit":O5, "owner-reports":O6, "owner-bookings":O7, "owner-qr":O8, "owner-plan":O9, "owner-more":OMore};
+let lastRoute = null;
+function view(route){
+  const m = route.match(/^(venue|book)-([a-z]+)$/);
+  if (m) return m[1] === "venue" ? T2(m[2]) : T4(m[2]);
+  if (route.startsWith("owner") && !S.claimed) return O1();
+  return (ROUTES[route] || T1)();
+}
+function render(){
+  const route = location.hash.slice(1) || "home", owner = route.startsWith("owner");
+  $("#app").innerHTML = header(owner) + `<main class="screen">${view(route)}</main>` + nav(owner, route);
+  if (route !== lastRoute){ window.scrollTo(0, 0); $("#app").scrollTop = 0; lastRoute = route; }
+  document.querySelectorAll("#rail-steps a").forEach(a => a.classList.toggle("cur", a.getAttribute("href") === "#" + route));
+}
+const go = r => { if (location.hash === "#" + r) render(); else location.hash = r; };
+
+/* ---------- actions ---------- */
+function setToday(v, k, val, t){
+  const it = v.today[k], vis = it.visitors;
+  it.visitors = {v:val, tone:t, n: vis && vis.v === val && fresh(vis.at) ? vis.n + 1 : 1, at:Date.now()};
+}
+const ACT = {
+  filter: a => { S.filter = a.dataset.f; render(); },
+  toggleFake: a => { S.showHidden[a.dataset.id] = !S.showHidden[a.dataset.id]; render(); },
+  setCheckin: a => { S.checkinVenue = a.dataset.id; },
+  setClaim: a => { S.claimRef = a.dataset.ref; },
+  scan: () => { S.scanning = true; render(); setTimeout(() => {
+      S.scanning = false;
+      S.visit = {venue: S.checkinVenue || (S.bookings.length ? S.bookings[S.bookings.length - 1].venue : "pine"), at:Date.now(), answers:{}, verdicts:{}, checks:{}, text:"", photo:null};
+      render(); }, 1300); },
+  ans: a => { S.visit.answers[a.dataset.q] = a.dataset.v; render(); },
+  verdict: a => { S.visit.verdicts[a.dataset.k] = a.dataset.v; render(); },
+  check: a => { S.visit.checks[a.dataset.k] = a.dataset.v; render(); },
+  sendCode: () => { S.codeSent = true; render(); },
+  ownerToday: a => { OV().today[a.dataset.k].venue = {v:a.dataset.v, tone:a.dataset.t, at:Date.now()}; render(); },
+  appeal: a => { OV().reports[+a.dataset.i].appeal = true; render(); },
+  promo: () => { S.promoted = !S.promoted; render(); },
+  reset: () => { S = makeState(); lastRoute = null; go("home"); }
+};
+const FORM = {
+  book: f => {
+    if (!$("#book-terms").checked){ S.bookingErr = "Tick the box to confirm you've read the guarantee."; return render(); }
+    S.bookingErr = "";
+    const v = V(f.dataset.id);
+    S.bookings.push({ref:"CJ-" + (4900 + S.bookings.length * 7 + (hash(v.id) % 90)), venue:v.id, dates:"Sat 19 – Sun 20 Dec 2026", deposit:Math.round(v.price.adv * DEPOSIT_RATE), state:"Held until check-in"});
+    go("booked");
+  },
+  report: () => {
+    const vis = S.visit, v = V(vis.venue);
+    const before = {scoreBefore:score(v), visitsBefore:v.visits, rateBefore:promiseRate(v)};
+    v.visits++; v.visits30++;
+    v.promises.forEach(p => { const x = vis.verdicts[p.id]; if (x === "yes"){ p.kept++; p.last = Date.now(); } if (x === "no"){ p.broken++; p.last = Date.now(); } });
+    const a = vis.answers;
+    setToday(v, "pool", a.pool === "open" ? "Open" : "Closed for cleaning", a.pool === "open" ? "good" : "bad");
+    setToday(v, "crowd", a.crowd === "Busy" ? (v.id === "avenue" ? "Busy · 82%" : "Busy") : a.crowd, a.crowd === "Quiet" ? "good" : a.crowd === "Moderate" ? "warn" : "bad");
+    if (a.price === "yes") setToday(v, "price", "As listed", "good"); else setToday(v, "price", v.id === "pine" ? "Extra 150 000 UZS fee" : "Higher than listed", "warn");
+    if (vis.photo){ v.img.visitor = vis.photo; v.visitorAt = Date.now(); }
+    const broken = v.promises.filter(p => vis.verdicts[p.id] === "no").map(p => p.text);
+    const text = (vis.text || "").trim() || (broken.length ? "Broken: " + broken.join("; ") + "." : "Everything as promised.");
+    v.reports.unshift({who:"Nodira K. (you)", proof:"QR verified visit", at:Date.now(), text});
+    S.me.visits++; S.me.reports++;
+    const b = S.bookings.find(x => x.venue === v.id && x.state.startsWith("Held")); if (b) b.state = "Checked in · guarantee window open 24 h";
+    S.lastReport = Object.assign({venue:v.id}, before); S.visit = null;
+    go("thanks");
+  },
+  claim: f => {
+    const b = S.bookings.find(x => x.ref === f.dataset.ref), v = V(b.venue);
+    const c = {ref:b.ref, venue:v.id, promise:f.querySelector('input[name="promise"]:checked').value, step:1};
+    S.claims.push(c); S.claimRef = b.ref; render();
+    [2,3,4].forEach((s, i) => setTimeout(() => { c.step = s; if (s === 4) b.state = "Deposit refunded"; render(); }, 1600 * (i + 1)));
+  },
+  ownerClaim: () => {
+    const code = ($("#claim-code") || {}).value, terms = ($("#claim-terms") || {}).checked;
+    if (code !== "1234"){ S.codeError = "That code doesn't match. Use the demo code 1234."; return render(); }
+    if (!terms){ S.codeError = "Accept that your promises are public to continue."; return render(); }
+    S.claimed = true; S.codeError = ""; go("owner");
+  },
+  reply: f => { const r = OV().reports[+f.dataset.i]; r.reply = f.querySelector("textarea").value.trim(); render(); },
+  addPromise: () => { const v = OV(); v.promises.push({id:"n" + Date.now(), text:$("#np-text").value.trim(), cat:$("#np-cat").value, kept:0, broken:0, last:Date.now()}); render(); },
+  closure: () => { S.closures.push({venue:"pine", item:$("#cl-item").value, from:$("#cl-from").value, to:$("#cl-to").value}); render(); }
+};
+document.addEventListener("click", e => { const a = e.target.closest("[data-act]"); if (a && ACT[a.dataset.act]) ACT[a.dataset.act](a, e); });
+document.addEventListener("submit", e => { e.preventDefault(); const f = e.target; if (FORM[f.dataset.form]) FORM[f.dataset.form](f); });
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.matches("[data-gap]")) t.parentElement.style.setProperty("--pos", t.value + "%");
+  else if (t.id === "q"){ S.q = t.value; $("#vlist").innerHTML = venueList(); }
+  else if (t.matches("[data-ptext]")){ const p = OV().promises.find(x => x.id === t.dataset.ptext); if (p) p.text = t.value; }
+  else if (t.id === "rep-text" && S.visit) S.visit.text = t.value;
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.matches("[data-cmp]")){ const id = t.dataset.cmp; S.compare = t.checked ? [...new Set([...S.compare, id])].slice(-3) : S.compare.filter(x => x !== id); if (t.checked) $("#vlist").innerHTML = venueList(); }
+  else if (t.id === "ci-venue"){ S.checkinVenue = t.value; if (S.visit && S.visit.venue !== t.value) S.visit = null; render(); }
+  else if (t.id === "rep-photo" && t.files[0] && S.visit){ S.visit.photo = URL.createObjectURL(t.files[0]); render(); }
+});
+window.addEventListener("hashchange", render);
+const tg = window.Telegram && window.Telegram.WebApp; if (tg){ tg.ready(); tg.expand(); }
+render();
+</script>
