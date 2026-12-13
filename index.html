@@ -279,6 +279,27 @@ function ago(at){
   return d === 1 ? "yesterday" : d < 7 ? d + " days ago" : d < 14 ? "last week" : Math.round(d / 7) + " weeks ago";
 }
 const LABEL = {pool:"Pool", crowd:"Crowd", road:"Road", price:"Price"};
+/* Real photos of the Charvak area from Wikimedia Commons; venue names, scores and reviews stay demo */
+const CREDIT = {
+  "photos/oromgohi-ad.jpg":["Muxriddin Azimov","CC0","https://commons.wikimedia.org/wiki/File:Chorvoq_suv_ombori_20230420.jpg"],
+  "photos/oromgohi-visitor.jpg":["Alisher Nishonboyev","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Chorvoq_ko'li.jpg"],
+  "photos/avenue-ad.jpg":["NasimbekNasimov","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Chorvoq_-_Sijjak.jpg"],
+  "photos/avenue-visitor.jpg":["Behruznurullayevv","CC0","https://commons.wikimedia.org/wiki/File:Chorvoq_lake.jpg"],
+  "photos/pine-ad.jpg":["Stephanieadams99","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Chalets_at_Amirsoy_Resort.jpg"],
+  "photos/pine-visitor.jpg":["Carpodacus","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:%D0%A3%D0%BB%D0%B8%D1%86%D0%B0_%D0%B2_%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BA%D0%B5_%D0%A7%D0%B0%D1%80%D0%B2%D0%B0%D0%BA.JPG"],
+  "photos/lodge-ad.jpg":["Галиев Ярослав","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:%D0%92%D0%B8%D0%B4_%D0%BD%D0%B0_%D0%B2%D0%B5%D1%87%D0%B5%D1%80%D0%BD%D0%B8%D0%B9_%D0%BF%D0%BE%D1%81%D1%91%D0%BB%D0%BE%D0%BA_%D0%A7%D0%B0%D1%80%D0%B2%D0%B0%D0%BA.jpg"]
+};
+const creditText = src => CREDIT[src] ? CREDIT[src][0] + " · " + CREDIT[src][1] : "";
+const creditLink = src => CREDIT[src] ? `<a href="${CREDIT[src][2]}" target="_blank" rel="noopener">${CREDIT[src][0]}</a> (${CREDIT[src][1]})` : "";
+/* Live weather from Open-Meteo (free, no key). Falls back to a plain message if blocked or offline. */
+let WX = "Live weather loading…";
+const WCODE = c => c === 0 ? "clear" : c <= 3 ? "cloudy" : c <= 48 ? "fog" : c <= 67 ? "rain" : c <= 77 ? "snow" : c <= 82 ? "showers" : c <= 86 ? "snow showers" : "thunderstorm";
+fetch("https://api.open-meteo.com/v1/forecast?latitude=41.63,41.55&longitude=70.03,70.01&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FTashkent")
+  .then(r => r.json())
+  .then(([c, m]) => { const t = x => (x.current.temperature_2m > 0 ? "+" : "") + Math.round(x.current.temperature_2m) + " °C, " + WCODE(x.current.weather_code);
+    WX = "Charvak " + t(c) + " · Chimgan " + t(m) + " · live, Open-Meteo"; })
+  .catch(() => { WX = "Live weather unavailable right now"; })
+  .finally(() => { const el = document.getElementById("wx"); if (el) el.textContent = WX; });
 
 /* ---------- demo data (project brief §12A.7) — all invented ---------- */
 function makeData(){
@@ -288,7 +309,7 @@ function makeData(){
     venues: [
       { id:"oromgohi", name:"Charvak Oromgohi Resort", type:"Resort", zone:"Charvak Reservoir", km:85,
         img:{ad:"photos/oromgohi-ad.jpg", visitor:"photos/oromgohi-visitor.jpg"}, gap:11, visitorAt:t(26),
-        gapNote:"Same pool and cottages. Visitor photo taken in daylight; minor landscaping differences only.",
+        gapNote:"Same reservoir view as the ad, from the shore road. Water is a little lower than in the ad photo.",
         comp:{reports:98, sentiment:96}, visits:31, visits30:12,
         promises:[P("o1","Heated outdoor pool open 09:00–20:00","Amenity",30,1,1), P("o2","Family cottage, 2 bedrooms, sleeps 5","Room",29,2,26), P("o3","1 450 000 UZS/night incl. breakfast","Price",29,2,30)],
         today:{ pool:{venue:{v:"Open",tone:"good",at:t(2)}, visitors:{v:"Open",tone:"good",n:3,at:t(1)}},
@@ -304,7 +325,7 @@ function makeData(){
         fakes:[], summary:"Praised: cottages match the photos, free parking as listed, lake pier good for kids. Complained about: slow check-in on Saturday mornings. Tip from visitors: ask for the lakeside row." },
       { id:"avenue", name:"Avenue Park Charvak", type:"Resort", zone:"Sijjak shore, Bostanliq", km:80,
         img:{ad:"photos/avenue-ad.jpg", visitor:"photos/avenue-visitor.jpg"}, gap:18, visitorAt:t(2),
-        gapNote:"Pool clean and open, but sunbeds about 82% occupied versus the empty promo photo.",
+        gapNote:"The view matches the ad. The ad shows an empty shore; visitors report the beach about 82% full on weekends.",
         comp:{reports:94, sentiment:92}, visits:24, visits30:9,
         promises:[P("a1","Heated pool open daily","Amenity",22,2,2), P("a2","Sunbed included for every guest","Amenity",20,4,2), P("a3","Family room 1 800 000 UZS/night","Price",20,4,50)],
         today:{ pool:{venue:{v:"Open",tone:"good",at:t(5)}, visitors:{v:"Open",tone:"good",n:4,at:t(2)}},
@@ -320,7 +341,7 @@ function makeData(){
         fakes:[], summary:"Praised: kids' splash zone, clean cottages, parking price as listed. Complained about: crowding on Saturday afternoons, sunbeds taken before noon. Tip from visitors: arrive before 12:00." },
       { id:"pine", name:"Bostanliq Pine Dacha", type:"Dacha", zone:"Chimgan foothills", km:90,
         img:{ad:"photos/pine-ad.jpg", visitor:"photos/pine-visitor.jpg"}, gap:64, visitorAt:t(3),
-        gapNote:"The ad shows a new villa with a pool. Verified visitor photos show an older log house; rooms inside match, the pool was closed.",
+        gapNote:"The ad photo matches another resort's chalets (reverse image search). Verified visitor photos show a house on a plain village street. Rooms inside match; the pool was closed.",
         comp:{reports:60, sentiment:76}, visits:9, visits30:5,
         promises:[P("p1","Heated pool open year-round","Amenity",4,5,3), P("p2","3 bedrooms, sleeps 10","Room",8,1,3), P("p3","Price 950 000 UZS/night all-inclusive","Price",6,3,5), P("p4","Quiet hours 22:00–07:00","Rule",7,2,120)],
         today:{ pool:{venue:{v:"Open",tone:"good",at:t(20)}, visitors:{v:"Closed for cleaning",tone:"bad",n:2,at:t(3)}},
@@ -473,7 +494,7 @@ function venueList(){
   if (!list.length) return `<div class="card flat"><p class="muted">No stays match this filter. Try “All”.</p></div>`;
   return `<p class="eyebrow">Trust-ranked stays (${list.length})</p>` + list.map(v => `
     <article class="vcard">
-      <a class="vimg" href="#venue-${v.id}" aria-label="Open ${v.name}"><img src="${v.img.ad}" alt="" loading="lazy"><span class="ph-tag">Venue ad · stock photo</span>${v.id === "pine" && S.promoted ? '<span class="promo-tag">Promoted · not in score</span>' : ""}</a>
+      <a class="vimg" href="#venue-${v.id}" aria-label="Open ${v.name}"><img src="${v.img.ad}" alt="" loading="lazy"><span class="ph-tag">Venue ad · Photo: ${creditText(v.img.ad)}</span>${v.id === "pine" && S.promoted ? '<span class="promo-tag">Promoted · not in score</span>' : ""}</a>
       <div class="vbody">
         <div class="vtop"><div><h3><a href="#venue-${v.id}" style="color:inherit;text-decoration:none">${v.name}</a></h3><p class="muted" style="font-size:.82rem">${v.type} · ${v.zone} · ${v.km} km from Tashkent</p></div>${scoreBadge(v)}</div>
         <div class="row">${todayChips(v) || chip("No recent reports — we won't guess.","stale")}</div>
@@ -486,7 +507,7 @@ function T1(){
   return `<div class="pad stack" style="gap:12px">
     <div class="search">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" type="search" value="${esc(S.q)}" aria-label="Search stays"></div>
     <div class="filters" role="group" aria-label="Filters">${FILTERS.map(([k,l]) => `<button type="button" data-act="filter" data-f="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join("")}</div>
-    <div class="ticker"><span>Road Tashkent → Charvak: <b>clear</b> · 3 visitor reports, 1 h ago</span><span>Charvak weather: −2 °C, sunny · Chimgan: snow on upper road</span></div>
+    <div class="ticker"><span id="wx">${WX}</span><span>Road Tashkent → Charvak: <b>clear</b> · 3 visitor reports, 1 h ago (demo)</span></div>
   </div>
   <div class="pad stack" id="vlist" style="gap:12px">${venueList()}</div>`;
 }
@@ -513,7 +534,8 @@ function T2(id){
         <input type="range" id="gap-${v.id}" min="0" max="100" value="50" data-gap aria-label="Slide to compare the ad photo with the visitor photo"></div>
       <div class="gap-pct"><b class="${tone(100 - v.gap)}" style="color:var(--${tone(100 - v.gap) === "nv" ? "stale" : tone(100 - v.gap)})">${v.gap}%</b><span class="muted" style="font-size:.84rem">reality gap</span></div>
       <p style="font-size:.86rem">${v.gapNote}</p>
-      <p class="note">Visitor photos only through the in-app camera with time and location check. Stock photos stand in for demo.</p>
+      <p class="note">Visitor photos only through the in-app camera with time and location check.</p>
+      <p class="note">Real photos of the area, used for the demo: ${[v.img.ad, v.img.visitor].map(creditLink).filter(Boolean).join(" and ")}, via Wikimedia Commons.</p>
     </section>` : `<section class="card flat"><h2>Ad vs today's visitor photo</h2><p class="muted" style="font-size:.86rem">No verified visitor photos yet.</p></section>`}
 
     <section class="card" aria-labelledby="pr-h">
