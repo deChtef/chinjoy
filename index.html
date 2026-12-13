@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: one phone-width column (Telegram Mini App); on wide screens a demo-script rail sits beside a framed phone */
+/* Layout: one phone-width column (Telegram Mini App); framed phone on wide screens */
 :root{
   --bg:#E4EBEA; --surface:#FFFFFF; --surface-2:#F2F6F5; --ink:#12201F; --muted:#566867; --line:#D3DEDC;
   --accent:#0A6B66; --accent-ink:#FFFFFF; --accent-soft:#D6ECEA;
@@ -49,11 +49,9 @@ p{margin:0}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .stage{display:flex;justify-content:center;align-items:flex-start;gap:40px}
-.rail{display:none}
 .phone{width:100%;max-width:460px;min-height:100vh;background:var(--surface-2);display:flex;flex-direction:column}
 @media (min-width:980px){
   .stage{padding:28px 24px}
-  .rail{display:block;width:300px;position:sticky;top:28px}
   .phone{height:min(880px,calc(100vh - 56px));min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:30px;box-shadow:var(--shadow)}
 }
 .pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -256,39 +254,10 @@ tr:last-child td,tr:last-child th{border-bottom:0}
 .menu a:first-child{border-top:0}
 .menu a small{display:block;font-weight:400;color:var(--muted);font-size:.78rem}
 
-/* rail */
-.rail h2{font-family:var(--f-display);font-size:1rem;margin-bottom:4px}
-.rail ol{list-style:none;padding:0;margin:14px 0;display:flex;flex-direction:column;gap:2px;counter-reset:s}
-.rail li a{display:block;position:relative;padding:7px 8px 7px 34px;border-radius:10px;text-decoration:none;color:var(--ink);font-size:.86rem;counter-increment:s}
-.rail li a::before{content:counter(s);position:absolute;left:10px;top:8px;font-family:var(--f-mono);font-size:.75rem;color:var(--muted);padding-top:1px}
-.rail li a:hover{background:var(--surface)}
-.rail li a.cur{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent)}
-.rail li a small{display:block;color:var(--muted);font-size:.75rem}
-.rail .grp{font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px 8px}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
 
 <div class="stage">
-  <aside class="rail" aria-label="Pitch demo script">
-    <h2>Pitch demo script</h2>
-    <p class="muted" style="font-size:.84rem">Two-sided flow from project brief §12A.10. Click a step to jump there.</p>
-    <ol id="rail-steps">
-      <li class="grp">Traveller · ≈50 s</li>
-      <li><a href="#venue-pine">Open Pine Dacha (58/100)<small>Today card: pool closed, venue says open. Slide the photo. Show AI-hidden reviews.</small></a></li>
-      <li><a href="#compare">Compare with Oromgohi and Avenue Park</a></li>
-      <li><a href="#book-oromgohi">Book with Match Guarantee</a></li>
-      <li class="grp">Venue owner · ≈15 s</li>
-      <li><a href="#owner">Dashboard<small>Claim with demo code 1234 if asked</small></a></li>
-      <li><a href="#owner-fixit">Fix-it report</a></li>
-      <li><a href="#owner-today">Today status: one-tap confirm</a></li>
-      <li class="grp">Traveller again · ≈15 s</li>
-      <li><a href="#checkin">On arrival: scan the QR</a></li>
-      <li><a href="#report">60-second report</a></li>
-      <li><a href="#thanks">Verified visit, Today card updated</a></li>
-    </ol>
-    <button class="btn sm" data-act="reset" type="button">Reset demo data</button>
-    <p class="note" style="margin-top:12px">All venues, scores, reviews and photos are demo data. Photos are Unsplash stock images.</p>
-  </aside>
   <div class="phone" id="app"></div>
 </div>
 
@@ -876,7 +845,6 @@ function render(){
   const route = location.hash.slice(1) || "home", owner = route.startsWith("owner");
   $("#app").innerHTML = header(owner) + `<main class="screen">${view(route)}</main>` + nav(owner, route);
   if (route !== lastRoute){ window.scrollTo(0, 0); $("#app").scrollTop = 0; lastRoute = route; }
-  document.querySelectorAll("#rail-steps a").forEach(a => a.classList.toggle("cur", a.getAttribute("href") === "#" + route));
 }
 const go = r => { if (location.hash === "#" + r) render(); else location.hash = r; };
 
